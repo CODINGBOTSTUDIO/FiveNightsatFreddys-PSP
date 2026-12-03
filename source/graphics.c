@@ -1,0 +1,78 @@
+#include <pspgu.h>
+#include <pspgum.h>
+
+#include "included/graphics.h"
+#include "included/image.h"
+
+static Image *lastTexImage = NULL;
+static int lastTexFunc = -1;
+static unsigned int lastTexGen = 0;
+
+static void drawSpriteCore(int sx, int sy, int width, int height, Image* source, int dx, int dy, int alpha, float scale, int texFunc)
+{
+    if (!source || !source->data || scale <= 0.0f) return;
+    if (width <= 0 || height <= 0) return;
+    if (source->textureWidth <= 0 || source->textureHeight <= 0) return;
+
+    if (source != lastTexImage || texFunc != lastTexFunc || imageGen != lastTexGen){
+        lastTexImage = source;
+        lastTexFunc = texFunc;
+        lastTexGen = imageGen;
+
+        sceGuTexFunc(texFunc, GU_TCC_RGBA);
+        sceGuTexMode(source->format, 0, 0, source->isSwizzled);
+        sceGuTexImage(0, source->textureWidth, source->textureHeight, source->textureWidth, source->data);
+        sceGuTexFilter(GU_NEAREST, GU_NEAREST);
+
+        float u = 1.0f / (float)source->textureWidth;
+        float v = 1.0f / (float)source->textureHeight;
+        sceGuTexScale(u, v);
+    }
+
+    struct BlitVertexAlpha {
+        unsigned short u, v;
+        u32 color;
+        short x, y, z;
+    } *vertices = (struct BlitVertexAlpha*)
+		guGetMemoryChecked(2 * sizeof(struct BlitVertexAlpha));
+
+	if (!vertices) {
+		return;
+	}
+
+    vertices[0].u = sx;
+    vertices[0].v = sy;
+    vertices[0].x = dx;
+    vertices[0].y = dy;
+    vertices[0].z = 1;
+    vertices[0].color = GU_RGBA(255, 255, 255, alpha);
+
+    vertices[1].u = sx + width;
+    vertices[1].v = sy + height;
+    vertices[1].x = dx + (int)((float)width * scale + 0.5f);
+    vertices[1].y = dy + (int)((float)height * scale + 0.5f);
+    vertices[1].z = 1;
+    vertices[1].color = GU_RGBA(255, 255, 255, alpha);
+
+    sceGuDrawArray(GU_SPRITES, GU_TEXTURE_16BIT | GU_COLOR_8888 | GU_VERTEX_16BIT | GU_TRANSFORM_2D, 2, 0, vertices);
+}
+
+void drawSpriteAlpha(int sx, int sy, int width, int height, Image* source, int dx, int dy, int alpha)
+{
+    drawSpriteCore(sx, sy, width, height, source, dx, dy, alpha, 1.0f, GU_TFX_REPLACE);
+}
+
+void drawSpriteFade(int sx, int sy, int width, int height, Image* source, int dx, int dy, int alpha)
+{
+    drawSpriteCore(sx, sy, width, height, source, dx, dy, alpha, 1.0f, GU_TFX_MODULATE);
+}
+
+void drawSpriteAlphaScaled(int sx, int sy, int width, int height, Image* source, int dx, int dy, int alpha, float scale)
+{
+    drawSpriteCore(sx, sy, width, height, source, dx, dy, alpha, scale, GU_TFX_REPLACE);
+}
+
+void drawSpriteFadeScaled(int sx, int sy, int width, int height, Image* source, int dx, int dy, int alpha, float scale)
+{
+    drawSpriteCore(sx, sy, width, height, source, dx, dy, alpha, scale, GU_TFX_MODULATE);
+}

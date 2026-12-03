@@ -1,0 +1,84 @@
+#include "included/time.hpp"
+#include "included/menu.hpp"
+
+namespace timegame{
+    int gtime = 0;
+    float secondsLeft = 90.0f;
+    static u64 lastTick = 0;
+
+    void reset(){
+        gtime = 0;
+        secondsLeft = 90.0f;
+        lastTick = 0;
+    }
+
+    namespace render{
+        void renderTime(){
+            if (gtime == 0){
+                drawSpriteAlphaScaled(0, 0, 12, 16, text::global::nightNumbersPixel[gtime + 1], 408, 15, 0, 0.8f);
+                drawSpriteAlphaScaled(0, 0, 12, 16, text::global::nightNumbersPixel[gtime + 2], 419, 15, 0, 0.8f);
+            }
+            else{
+                drawSpriteAlphaScaled(0, 0, 12, 16, text::global::nightNumbersPixel[gtime], 419, 15, 0, 0.8f);
+            }
+            drawSpriteAlphaScaled(0, 0, 42, 26, sprite::UI::office::AM, 437, 15, 0, 0.5f);
+
+            drawSpriteAlphaScaled(0, 0, 63, 14, sprite::UI::office::Night, 414, 37, 0, 0.5f);
+            drawSpriteAlphaScaled(0, 0, 12, 16, text::global::nightNumbersPixel[save::whichNight], 449, 36, 0, 0.5f);
+        }
+    }
+    namespace update{
+        void updateTime() {
+            u64 now;
+            sceRtcGetCurrentTick(&now);
+            if (lastTick == 0) { lastTick = now; return; }
+
+            float dt = (float)(now - lastTick) / 1000000.0f;
+            lastTick = now;
+            if (dt > 0.1f) dt = 0.1f;
+
+            secondsLeft -= dt * (menu::cheats::cheat2 ? 2.0f : 1.0f);
+            if (secondsLeft > 0.0f) return;
+
+            gtime += 1;
+            secondsLeft += 89.0f;
+
+            switch (gtime) {
+                case 2:
+                    animatronic::bonnie::incrementDifficulty();
+                    break;
+                case 3: case 4:
+                    animatronic::bonnie::incrementDifficulty();
+                    animatronic::chika::incrementDifficulty();
+                    animatronic::foxy::incrementDifficulty();
+                    break;
+                case 6:
+                    initSixAm();
+                    gtime = 0;
+                    break;
+                default:
+                    break;
+            }
+        }
+
+        void initSixAm(){
+			office::blackout::cancel();
+
+			ambience::office::unloadAmbience();
+			ambience::office::unloadFanSound();
+			call::unloadPhoneCalls();
+			sfx::office::unloadSfx();
+
+            state::isOffice = false;
+
+            sixam::saveIt::saveTheData();
+
+			image::n_sixam::loadLayout();
+
+            sfx::sixam::loadSixAm();
+            sfx::sixam::playSixAm();
+
+            state::isSixAm = true;
+        }
+    }
+}

@@ -1,0 +1,1597 @@
+#include "included/image2.hpp"
+#include <map>
+
+#ifdef FNAF_DEBUG
+    #define LOG(...) printf(__VA_ARGS__)
+#else
+    #define LOG(...) ((void)0)
+#endif
+
+namespace image{
+	namespace warning{
+		Image *warning;
+
+		void loadWarning(){
+            warning = loadPng5650("romfs/gfx/menu/warning.png");
+
+			if (!warning){
+				LOG("WARNING: failed to load warning.png\n");
+			}
+        }
+        void unloadWarning(){
+            freeImage(warning);
+			warning = nullptr;
+        }
+	}
+
+    namespace menu{
+        Image *menuBackground[4];
+		Image *static2Frames[8];
+		Image *rareScreen[2];
+        Image *selectionText[5];
+		Image *selectionText2[3];
+        Image *selectionCursor;
+		Image *selectionCursor2;
+		Image *cheatOn;
+		Image *cheatOff;
+		Image *plushIcons;
+		Image *plushCursor;
+		Image *plushSelected;
+
+        Image *logo;
+        Image *copyright;
+        Image *tip;
+        Image *warning;
+        Image *warnYes;
+        Image *warnNo;
+
+        void loadMenuBackground(){
+            static const char* menuBgPaths[] = {
+				"romfs/gfx/menu/frame_1.png",
+				"romfs/gfx/menu/frame_2.png",
+				"romfs/gfx/menu/frame_3.png",
+				"romfs/gfx/menu/frame_4.png"
+			};
+			for (int i = 0; i < 4; i++) {
+				menuBackground[i] = loadPng5650(menuBgPaths[i]);
+				if (!menuBackground[i]) {
+					LOG("WARNING: failed to load %s\n", menuBgPaths[i]);
+				}
+			}
+        }
+        void unloadMenuBackground(){
+            for (int i = 0; i < 4; i++) {
+                freeImage(menuBackground[i]);
+                menuBackground[i] = nullptr;
+            }
+        }
+
+        void loadStatic2(){
+			static const char* static2Paths[] = {
+				"romfs/gfx/menu/static/image1.png",
+				"romfs/gfx/menu/static/image2.png",
+				"romfs/gfx/menu/static/image3.png",
+				"romfs/gfx/menu/static/image4.png",
+				"romfs/gfx/menu/static/image5.png",
+				"romfs/gfx/menu/static/image6.png",
+				"romfs/gfx/menu/static/image7.png",
+				"romfs/gfx/menu/static/image8.png"
+			};
+			for (int i = 0; i < 8; i++) {
+				static2Frames[i] = loadPng4444(static2Paths[i]);
+				if (!static2Frames[i]) {
+					LOG("WARNING: failed to load %s\n", static2Paths[i]);
+				}
+			}
+        }
+        void unloadStatic2(){
+            for (int i = 0; i < 8; i++) {
+                freeImage(static2Frames[i]);
+                static2Frames[i] = nullptr;
+			}
+		}
+
+		void loadRareScreen(){
+            rareScreen[0] = loadPng5650("romfs/gfx/menu/bonnie1.png");
+			if (!rareScreen[0]) LOG("WARNING: failed to load bonnie1.png\n");
+
+            rareScreen[1] = loadPng5650("romfs/gfx/menu/bonnie2.png");
+			if (!rareScreen[1]) LOG("WARNING: failed to load bonnie2.png\n");
+        }
+        void unloadRareScreen(){
+            for (int i = 0; i < 2; i++) {
+                freeImage(rareScreen[i]);
+                rareScreen[i] = nullptr;
+            }
+        }
+
+        void loadLogo(){
+            logo = loadPng4444("romfs/gfx/menu/logo.png");
+
+			if (!logo){
+				LOG("WARNING: failed to load logo.png\n");
+			}
+        }
+        void unloadLogo(){
+            freeImage(logo);
+			logo = nullptr;
+        }
+
+        void loadCopyright(){
+            copyright = loadPng4444("romfs/gfx/menu/copyright.png");
+
+			if (!copyright){
+				LOG("WARNING: failed to load copyright.png\n");
+			}
+
+            tip = loadPng4444("romfs/gfx/menu/tip.png");
+			if (!tip){
+				LOG("WARNING: failed to load tip.png\n");
+			}
+        }
+        void unloadCopyright(){
+            freeImage(copyright);
+			copyright = nullptr;
+            freeImage(tip);
+			tip = nullptr;
+        }
+
+        void loadTextAndCursor(){
+			static const char* selectionTextPaths[] = {
+				"romfs/gfx/menu/selection/continue.png",
+				"romfs/gfx/menu/selection/newGame.png",
+				"romfs/gfx/menu/selection/6thNight.png",
+				"romfs/gfx/menu/selection/customNight.png",
+				"romfs/gfx/menu/selection/unlocks.png"
+			};
+			for (int i = 0; i < 5; i++) {
+				selectionText[i] = loadPng4444(selectionTextPaths[i]);
+				if (!selectionText[i]) {
+					LOG("WARNING: failed to load %s\n", selectionTextPaths[i]);
+				}
+			}
+
+            selectionCursor = loadPng4444("romfs/gfx/menu/selection/arrow.png");
+			if (!selectionCursor) LOG("WARNING: failed to load arrow.png\n");
+
+
+			static const char* selectionText2Paths[] = {
+				"romfs/gfx/menu/selection/cheat1.png",
+				"romfs/gfx/menu/selection/cheat2.png",
+				"romfs/gfx/menu/selection/cheat3.png",
+			};
+			for (int i = 0; i < 3; i++) {
+				selectionText2[i] = loadPng4444(selectionText2Paths[i]);
+				if (!selectionText2[i]) {
+					LOG("WARNING: failed to load %s\n", selectionText2Paths[i]);
+				}
+			}
+
+			selectionCursor2 = loadPng4444("romfs/gfx/menu/selection/arrow2.png");
+			if (!selectionCursor2) LOG("WARNING: failed to load arrow2.png\n");
+
+			cheatOn  = loadPng4444("romfs/gfx/menu/selection/on.png");
+			cheatOff = loadPng4444("romfs/gfx/menu/selection/off.png");
+			if (!cheatOn)  LOG("WARNING: failed to load on.png\n");
+			if (!cheatOff) LOG("WARNING: failed to load off.png\n");
+
+			plushIcons = loadPng4444("romfs/gfx/menu/selection/plushIcons.png");
+			if (!plushIcons) LOG("WARNING: failed to load plushIcons.png\n");
+
+			plushCursor = loadPng4444("romfs/gfx/menu/selection/arrow3.png");
+			if (!plushCursor) LOG("WARNING: failed to load arrow3.png\n");
+
+			plushSelected = loadPng4444("romfs/gfx/menu/selection/selected.png");
+			if (!plushSelected) LOG("WARNING: failed to load selected.png\n");
+
+			warning = loadPng4444("romfs/gfx/menu/selection/warning.png");
+			if (!warning) LOG("WARNING: failed to load warning.png\n");
+
+			warnYes = loadPng4444("romfs/gfx/menu/selection/yes.png");
+			if (!warnYes) LOG("WARNING: failed to load yes.png\n");
+
+			warnNo = loadPng4444("romfs/gfx/menu/selection/no.png");
+			if (!warnNo) LOG("WARNING: failed to load no.png\n");
+        }
+        void unloadTextAndCursor(){
+            for (int i = 0; i < 5; i++) {
+                freeImage(selectionText[i]);
+                selectionText[i] = nullptr;
+            }
+
+            freeImage(selectionCursor);
+			selectionCursor = nullptr;
+
+
+			for (int i = 0; i < 3; i++) {
+                freeImage(selectionText2[i]);
+                selectionText2[i] = nullptr;
+            }
+
+            freeImage(selectionCursor2);
+			selectionCursor2 = nullptr;
+
+            freeImage(cheatOn);
+			cheatOn = nullptr;
+			freeImage(cheatOff);
+			cheatOff = nullptr;
+
+			freeImage(plushIcons);
+			plushIcons = nullptr;
+			freeImage(plushCursor);
+			plushCursor = nullptr;
+			freeImage(plushSelected);
+			plushSelected = nullptr;
+
+			freeImage(warning);
+			warning = nullptr;
+			freeImage(warnYes);
+			warnYes = nullptr;
+			freeImage(warnNo);
+			warnNo = nullptr;
+
+        }
+    }
+
+    namespace global{
+        namespace n_static{
+            Image *staticFrames[8];
+
+            void loadStatic(){
+				static const char* staticPaths[] = {
+					"romfs/gfx/global/static/image1.png",
+					"romfs/gfx/global/static/image2.png",
+					"romfs/gfx/global/static/image3.png",
+					"romfs/gfx/global/static/image4.png",
+					"romfs/gfx/global/static/image5.png",
+					"romfs/gfx/global/static/image6.png",
+					"romfs/gfx/global/static/image7.png",
+					"romfs/gfx/global/static/image8.png"
+				};
+				for (int i = 0; i < 8; i++) {
+					staticFrames[i] = loadPng4444(staticPaths[i]);
+					if (!staticFrames[i]) {
+						LOG("WARNING: failed to load %s\n", staticPaths[i]);
+					}
+				}
+            }
+            void unloadStatic(){
+                for (int i = 0; i < 8; i++) {
+                    freeImage(staticFrames[i]);
+                    staticFrames[i] = nullptr;
+                }
+            }
+        }
+		namespace n_static2{
+            Image *static2Frames[11];
+
+            void loadStatic2(){
+				static const char* static2Paths[] = {
+					"romfs/gfx/global/static2/image1.png",
+					"romfs/gfx/global/static2/image2.png",
+					"romfs/gfx/global/static2/image3.png",
+					"romfs/gfx/global/static2/image4.png",
+					"romfs/gfx/global/static2/image5.png",
+					"romfs/gfx/global/static2/image6.png",
+					"romfs/gfx/global/static2/image7.png",
+					"romfs/gfx/global/static2/image8.png",
+					"romfs/gfx/global/static2/image9.png",
+					"romfs/gfx/global/static2/image10.png",
+					"romfs/gfx/global/static2/image11.png"
+				};
+				for (int i = 0; i < 11; i++) {
+					static2Frames[i] = loadPng4444(static2Paths[i]);
+					if (!static2Frames[i]) {
+						LOG("WARNING: failed to load %s\n", static2Paths[i]);
+					}
+				}
+            }
+            void unloadStatic2(){
+                for (int i = 0; i < 11; i++) {
+                    freeImage(static2Frames[i]);
+                    static2Frames[i] = nullptr;
+                }
+            }
+        }
+    }
+
+    namespace n_newspaper{
+        Image *newspaper;
+        bool loaded = false;
+
+        void loadNewsPaper(){
+            if (loaded) return;
+            newspaper = loadPng("romfs/gfx/newspaper/paper.png");
+            loaded = true;
+
+			if (!newspaper){
+				LOG("WARNING: failed to load newspaper.png\n");
+			}
+        }
+        void unloadNewsPaper(){
+            freeImage(newspaper);
+			newspaper = nullptr;
+            loaded = false;
+        }
+    }
+
+	namespace n_sixam{
+        Image *layout;
+
+        void loadLayout(){
+            layout = loadPng4444("romfs/gfx/sixam/layer.png");
+
+			if (!layout){
+				LOG("WARNING: failed to load layer.png\n");
+			}
+        }
+        void unloadLayout(){
+            freeImage(layout);
+			layout = nullptr;
+        }
+    }
+
+    namespace n_ending{
+        Image *ending;
+		Image *gameOver;
+		Image *goldFreddy;
+
+        void loadEnding(){
+			const char* path = nullptr;
+			switch (save::whichNight){
+				case 5: path = "romfs/gfx/ending/ending1.png"; break;
+				case 6: path = "romfs/gfx/ending/ending2.png"; break;
+				case 7: path = "romfs/gfx/ending/ending3.png";  break;
+				default: return;
+			}
+
+			ending = loadPng5650(path);
+			if (!ending && save::whichNight == 6)
+				ending = loadPng5650("romfs/gfx/ending/ending2.png");
+			if (!ending) LOG("WARNING: failed to load ending image for night %d\n", save::whichNight);
+        }
+		void loadGameOver(){
+            gameOver = loadPng("romfs/gfx/ending/gameover.png");
+
+			if (!gameOver){
+				LOG("WARNING: failed to load gameover.png\n");
+			}
+        }
+		void loadGoldenFreddy(){
+            goldFreddy = loadPng5650("romfs/gfx/jumpscare/gold.png");
+			if (!goldFreddy){
+				LOG("WARNING: failed to load gold.png\n");
+			}
+        }
+        void unloadEnding(){
+            freeImage(ending);
+			ending = nullptr;
+        }
+		void unloadGameOver(){
+            freeImage(gameOver);
+			gameOver = nullptr;
+        }
+		void unloadGoldenFreddy(){
+            freeImage(goldFreddy);
+			goldFreddy = nullptr;
+        }
+    }
+
+    namespace n_noPower{
+        Image *noPower[2];
+		Image *noPowerRight[2];
+
+		void loadNoPower(){
+			noPower[0]      = loadPng5650("romfs/gfx/powerout/freddy1.png");
+			noPowerRight[0] = loadPng5650("romfs/gfx/powerout/freddy-r.png");
+			noPower[1]      = loadPng5650("romfs/gfx/powerout/freddy2.png");
+			noPowerRight[1] = noPowerRight[0];
+		}
+		void unloadNoPower(){
+			freeImage(noPower[0]); noPower[0] = nullptr;
+			freeImage(noPower[1]); noPower[1] = nullptr;
+			freeImage(noPowerRight[0]);
+			noPowerRight[0] = noPowerRight[1] = nullptr;
+		}
+    }
+}
+
+namespace sprite{
+    namespace menu{
+        Image *star;
+
+        void loadStar(){
+            star = loadPng4444("romfs/gfx/menu/star.png");
+
+			if (!star){
+				LOG("WARNING: failed to load star.png\n");
+			}
+        }
+        void unloadStar(){
+            freeImage(star);
+			star = nullptr;
+        }
+    }
+    namespace nightinfo{
+        Image *info;
+		Image *clock;
+
+        void loadNightInfoSprite(){
+            if (info == nullptr) {
+                info = loadPng4444("romfs/gfx/nightinfo/info.png");
+                if (!info){
+                    LOG("WARNING: failed to load info.png\n");
+                }
+            }
+			if (clock == nullptr) {
+                clock = loadPng4444("romfs/gfx/nightinfo/clock.png");
+                if (!clock){
+                    LOG("WARNING: failed to load clock.png\n");
+                }
+            }
+        }
+        void unloadNightInfoSprite(){
+            freeImage(info);
+			info = nullptr;
+			freeImage(clock);
+			clock = nullptr;
+        }
+    }
+
+    namespace office{
+        Image *buttonsLeft[4];
+        Image *buttonsRight[4];
+
+        void loadButtons(){
+			static const char* buttonsLPaths[] = {
+				"romfs/gfx/office/buttons/left/left_0.png",
+				"romfs/gfx/office/buttons/left/left_1.png",
+				"romfs/gfx/office/buttons/left/left_2.png",
+				"romfs/gfx/office/buttons/left/left_3.png"
+			};
+			for (int i = 0; i < 4; i++) {
+				buttonsLeft[i] = loadPng4444(buttonsLPaths[i]);
+				if (!buttonsLeft[i]) {
+					LOG("WARNING: failed to load %s\n", buttonsLPaths[i]);
+				}
+			}
+
+
+			static const char* buttonsRPaths[] = {
+				"romfs/gfx/office/buttons/right/right_0.png",
+				"romfs/gfx/office/buttons/right/right_1.png",
+				"romfs/gfx/office/buttons/right/right_2.png",
+				"romfs/gfx/office/buttons/right/right_3.png"
+			};
+			for (int i = 0; i < 4; i++) {
+				buttonsRight[i] = loadPng4444(buttonsRPaths[i]);
+				if (!buttonsRight[i]) {
+					LOG("WARNING: failed to load %s\n", buttonsRPaths[i]);
+				}
+			}
+        }
+        void unloadButtons(){
+			for (int i = 0; i < 4; i++) {
+                freeImage(buttonsLeft[i]);
+                buttonsLeft[i] = nullptr;
+            }
+
+            for (int i = 0; i < 4; i++) {
+                freeImage(buttonsRight[i]);
+                buttonsRight[i] = nullptr;
+            }
+        }
+
+        Image *doorLeft[7];
+        Image *doorRight[7];
+
+        void loadDoors(){
+			static const char* doorLPaths[] = {
+				"romfs/gfx/office/doors/left/door_1.png",
+				"romfs/gfx/office/doors/left/door_2.png",
+				"romfs/gfx/office/doors/left/door_3.png",
+				"romfs/gfx/office/doors/left/door_4.png",
+				"romfs/gfx/office/doors/left/door_5.png",
+				"romfs/gfx/office/doors/left/door_6.png",
+				"romfs/gfx/office/doors/left/door_7.png"
+			};
+			for (int i = 0; i < 7; i++) {
+				doorLeft[i] = loadPng4444(doorLPaths[i]);
+				if (!doorLeft[i]) {
+					LOG("WARNING: failed to load %s\n", doorLPaths[i]);
+				}
+			}
+
+
+			static const char* doorRPaths[] = {
+				"romfs/gfx/office/doors/right/door_1.png",
+				"romfs/gfx/office/doors/right/door_2.png",
+				"romfs/gfx/office/doors/right/door_3.png",
+				"romfs/gfx/office/doors/right/door_4.png",
+				"romfs/gfx/office/doors/right/door_5.png",
+				"romfs/gfx/office/doors/right/door_6.png",
+				"romfs/gfx/office/doors/right/door_7.png"
+			};
+			for (int i = 0; i < 7; i++) {
+				doorRight[i] = loadPng4444(doorRPaths[i]);
+				if (!doorRight[i]) {
+					LOG("WARNING: failed to load %s\n", doorRPaths[i]);
+				}
+			}
+        }
+        void unloadDoors(){
+			for (int i = 0; i < 7; i++) {
+				freeImage(doorLeft[i]);
+				doorLeft[i] = nullptr;
+
+				freeImage(doorRight[i]);
+				doorRight[i] = nullptr;
+			}
+        }
+
+		Image *hallucinations[4];
+
+		void loadHallucinations(){
+			static const char* hallucinationsPaths[] = {
+				"romfs/gfx/office/hallucinations/ditto1.png",
+				"romfs/gfx/office/hallucinations/ditto2.png",
+				"romfs/gfx/office/hallucinations/bonnie.png",
+				"romfs/gfx/office/hallucinations/freddy.png"
+			};
+			for (int i = 0; i < 4; i++) {
+				hallucinations[i] = loadPng5650(hallucinationsPaths[i]);
+				if (!hallucinations[i]) {
+					LOG("WARNING: failed to load %s\n", hallucinationsPaths[i]);
+				}
+			}
+        }
+        void unloadHallucinations(){
+			for (int i = 0; i < 4; i++) {
+				freeImage(hallucinations[i]);
+				hallucinations[i] = nullptr;
+			}
+        }
+    }
+
+    namespace UI{
+        namespace office{
+            Image *powerBar[5];
+            Image *usageFrame;
+            Image *powerLeft;
+
+            void loadPowerInfo(){
+				static const char* powerBarPaths[] = {
+					"romfs/gfx/office/ui/bar_1.png",
+					"romfs/gfx/office/ui/bar_2.png",
+					"romfs/gfx/office/ui/bar_3.png",
+					"romfs/gfx/office/ui/bar_4.png"
+				};
+				for (int i = 0; i < 4; i++) {
+					powerBar[i] = loadPng4444(powerBarPaths[i]);
+					if (!powerBar[i]) {
+						LOG("WARNING: failed to load %s\n", powerBarPaths[i]);
+					}
+				}
+
+
+                usageFrame = loadPng4444("romfs/gfx/office/ui/usage.png");
+				if (!usageFrame) LOG("WARNING: failed to load usage.png\n");
+
+                powerLeft = loadPng4444("romfs/gfx/office/ui/powerLeft.png");
+				if (!powerLeft) LOG("WARNING: failed to load powerLeft.png\n");
+            }
+            void unloadPowerInfo(){
+                for (int i = 0; i < 5; i++) {
+                    freeImage(powerBar[i]);
+                    powerBar[i] = nullptr;
+                }
+
+                freeImage(usageFrame);
+				usageFrame = nullptr;
+                freeImage(powerLeft);
+				powerLeft = nullptr;
+            }
+
+            Image *AM;
+            Image *Night;
+
+            void loadTimeInfo(){
+                AM = loadPng4444("romfs/gfx/office/ui/AM.png");
+				if (!AM){
+					LOG("WARNING: failed to load AM.png\n");
+				}
+
+                Night = loadPng4444("romfs/gfx/office/ui/Night.png");
+				if (!Night){
+					LOG("WARNING: failed to load Night.png\n");
+				}
+            }
+            void unloadTimeInfo(){
+                freeImage(AM);
+				AM = nullptr;
+                freeImage(Night);
+				Night = nullptr;
+            }
+
+			Image *muteCall;
+
+			void loadMuteCall(){
+                muteCall = loadPng4444("romfs/gfx/office/ui/mute_call.png");
+
+				if (!muteCall){
+					LOG("WARNING: failed to load mute_call.png\n");
+				}
+            }
+            void unloadMuteCall(){
+                freeImage(muteCall);
+				muteCall = nullptr;
+            }
+
+            Image *camFlip[5];
+
+            void loadCamFlip(){
+				static const char* camFlipPaths[] = {
+					"romfs/gfx/office/camera/animation/flip_0.png",
+					"romfs/gfx/office/camera/animation/flip_1.png",
+					"romfs/gfx/office/camera/animation/flip_2.png",
+					"romfs/gfx/office/camera/animation/flip_3.png",
+					"romfs/gfx/office/camera/animation/flip_4.png"
+				};
+				for (int i = 0; i < 5; i++) {
+					camFlip[i] = loadPng4444(camFlipPaths[i]);
+					if (!camFlip[i]) {
+						LOG("WARNING: failed to load %s\n", camFlipPaths[i]);
+					}
+				}
+            }
+            void unloadCamFlip(){
+                for (int i = 0; i < 5; i++) {
+                    freeImage(camFlip[i]);
+                    camFlip[i] = nullptr;
+                }
+            }
+
+            Image *cams[11];
+            Image *camsRight[11];
+			Image *cam2aFlicker = nullptr;
+
+			static std::string camPath[11];
+			static std::string camRightPath[11];
+			static std::string cam2aPath;
+
+			static std::map<std::string, Image*> camCache;
+			static size_t camPreloadIndex = 0;
+			static const char* camPreloadPaths[] = {
+                "romfs/gfx/office/camera/animatronic/cam1a/cam1a-empty",
+                "romfs/gfx/office/camera/animatronic/cam1a/cam1a-empty-r",
+                "romfs/gfx/office/camera/animatronic/cam1a/cam1a-freddy",
+                "romfs/gfx/office/camera/animatronic/cam1a/cam1a-freddy&bonnie",
+                "romfs/gfx/office/camera/animatronic/cam1a/cam1a-freddy&bonnie-r",
+                "romfs/gfx/office/camera/animatronic/cam1a/cam1a-freddy&chica",
+                "romfs/gfx/office/camera/animatronic/cam1a/cam1a-freddy&chica-r",
+                "romfs/gfx/office/camera/animatronic/cam1a/cam1a-freddy-r",
+                "romfs/gfx/office/camera/animatronic/cam1a/cam1a-freddyStare",
+                "romfs/gfx/office/camera/animatronic/cam1a/cam1a-freddyStare-r",
+                "romfs/gfx/office/camera/animatronic/cam1b/cam1b-bonnie",
+                "romfs/gfx/office/camera/animatronic/cam1b/cam1b-bonnieclose",
+                "romfs/gfx/office/camera/animatronic/cam1b/cam1b-chica",
+                "romfs/gfx/office/camera/animatronic/cam1b/cam1b-chicaclose",
+                "romfs/gfx/office/camera/animatronic/cam1b/cam1b-freddy",
+                "romfs/gfx/office/camera/animatronic/cam1c/cam1c-foxy1",
+                "romfs/gfx/office/camera/animatronic/cam1c/cam1c-foxy2",
+                "romfs/gfx/office/camera/animatronic/cam1c/cam1c-foxy3",
+                "romfs/gfx/office/camera/animatronic/cam1c/cam1c-foxy4",
+                "romfs/gfx/office/camera/animatronic/cam2a/cam2a-bonnie",
+                "romfs/gfx/office/camera/animatronic/cam2b/cam2b-bonnie",
+                "romfs/gfx/office/camera/animatronic/cam2b/cam2b-bonnieScare",
+                "romfs/gfx/office/camera/animatronic/cam3/cam3-bonnie",
+                "romfs/gfx/office/camera/animatronic/cam4a/cam4a-chica",
+                "romfs/gfx/office/camera/animatronic/cam4a/cam4a-chicaclose",
+                "romfs/gfx/office/camera/animatronic/cam4a/cam4a-chicaclose-r",
+                "romfs/gfx/office/camera/animatronic/cam4a/cam4a-freddy",
+                "romfs/gfx/office/camera/animatronic/cam4b/cam4b-chica",
+                "romfs/gfx/office/camera/animatronic/cam4b/cam4b-chicaScare",
+                "romfs/gfx/office/camera/animatronic/cam4b/cam4b-freddy",
+                "romfs/gfx/office/camera/animatronic/cam4b/cam4b-freddy-r",
+                "romfs/gfx/office/camera/animatronic/cam5/cam5-bonnie",
+                "romfs/gfx/office/camera/animatronic/cam5/cam5-bonnie-r",
+                "romfs/gfx/office/camera/animatronic/cam5/cam5-bonnieclose",
+                "romfs/gfx/office/camera/animatronic/cam5/cam5-bonnieclose-r",
+                "romfs/gfx/office/camera/animatronic/cam7/cam7-chica",
+                "romfs/gfx/office/camera/animatronic/cam7/cam7-chica-r",
+                "romfs/gfx/office/camera/animatronic/cam7/cam7-chicaclose",
+                "romfs/gfx/office/camera/animatronic/cam7/cam7-chicaclose-r",
+                "romfs/gfx/office/camera/animatronic/cam7/cam7-freddy",
+                "romfs/gfx/office/camera/animatronic/cam7/cam7-freddy-r",
+                "romfs/gfx/office/camera/main/cam1a",
+                "romfs/gfx/office/camera/main/cam1a-r",
+                "romfs/gfx/office/camera/main/cam1b",
+                "romfs/gfx/office/camera/main/cam1b-r",
+                "romfs/gfx/office/camera/main/cam1c",
+                "romfs/gfx/office/camera/main/cam1c-r",
+                "romfs/gfx/office/camera/main/cam2a",
+                "romfs/gfx/office/camera/main/cam2a-l",
+                "romfs/gfx/office/camera/main/cam2a-r",
+                "romfs/gfx/office/camera/main/cam2b",
+                "romfs/gfx/office/camera/main/cam2b-egg1",
+                "romfs/gfx/office/camera/main/cam2b-egg1-r",
+                "romfs/gfx/office/camera/main/cam2b-egg2",
+                "romfs/gfx/office/camera/main/cam2b-egg2-r",
+                "romfs/gfx/office/camera/main/cam2b-r",
+                "romfs/gfx/office/camera/main/cam3",
+                "romfs/gfx/office/camera/main/cam4a",
+                "romfs/gfx/office/camera/main/cam4a-egg1",
+                "romfs/gfx/office/camera/main/cam4a-egg1-r",
+                "romfs/gfx/office/camera/main/cam4a-egg2",
+                "romfs/gfx/office/camera/main/cam4a-egg2-r",
+                "romfs/gfx/office/camera/main/cam4a-r",
+                "romfs/gfx/office/camera/main/cam4b",
+                "romfs/gfx/office/camera/main/cam4b-r",
+                "romfs/gfx/office/camera/main/cam5",
+                "romfs/gfx/office/camera/main/cam5-egg",
+                "romfs/gfx/office/camera/main/cam5-egg-r",
+                "romfs/gfx/office/camera/main/cam5-r",
+                "romfs/gfx/office/camera/main/cam6",
+                "romfs/gfx/office/camera/main/cam7",
+                "romfs/gfx/office/camera/main/cam7-r"
+			};
+			static const size_t camPreloadCount = sizeof(camPreloadPaths) / sizeof(camPreloadPaths[0]);
+
+			static Image* camCacheGet(const std::string& path){
+				auto it = camCache.find(path);
+				if (it != camCache.end()) return it->second;
+				Image* img = loadPng5650((path + ".png").c_str());
+				camCache[path] = img;
+				return img;
+			}
+
+			static void camCacheClear(){
+				for (auto& kv : camCache) freeImage(kv.second);
+				camCache.clear();
+			}
+
+			bool preloadCamsStep(int maxImages){
+				int n = 0;
+				while (camPreloadIndex < camPreloadCount && n < maxImages){
+					camCacheGet(camPreloadPaths[camPreloadIndex]);
+					camPreloadIndex++;
+					n++;
+				}
+				return camPreloadIndex >= camPreloadCount;
+			}
+
+			bool camsPreloaded(){
+				return camPreloadIndex >= camPreloadCount;
+			}
+
+            float freddyPosition = 0;
+            float bonniePosition = 0;
+            float chicaPosition = 0;
+            float foxyPosition = 0;
+            bool bonnieCam1bClose = false;
+            bool chicaD1          = false;
+			int goldenFreddyState = 0;
+			int camScareRoll = 0;
+
+            bool loaded = false;
+
+			int picRoll = 50;
+			void rerollPic(){ picRoll = rand() % 100 + 1; }
+			int getPicRoll(){ return picRoll; }
+
+            static void loadCamTo(int i, const std::string& path, const std::string& rightPath = ""){
+				const bool rightNeeded = (i != 5 && i != 9);
+				const std::string rp = rightNeeded
+					? (rightPath.empty() ? path + "-r" : rightPath)
+					: std::string();
+
+				camPath[i] = path;
+				camRightPath[i] = rp;
+				cams[i] = camCacheGet(path);
+				camsRight[i] = rightNeeded ? camCacheGet(rp) : nullptr;
+			}
+
+            void loadCams(int viewCam) {
+				(void)viewCam;
+
+                auto getPath = [](const std::string& basePath, const std::string& suffix) -> std::string {
+                    return "romfs/gfx/office/camera/" + basePath + suffix;
+                };
+
+                if (freddyPosition == 0 && bonniePosition == 0 && chicaPosition == 0) {
+                    loadCamTo(0, getPath("main/", "cam1a"));
+                } else if (freddyPosition == 0 && bonniePosition > 0 && chicaPosition == 0) {
+                    loadCamTo(0, getPath("animatronic/cam1a/", "cam1a-freddy&chica"));
+                } else if (freddyPosition == 0 && bonniePosition == 0 && chicaPosition > 0) {
+                    loadCamTo(0, getPath("animatronic/cam1a/", "cam1a-freddy&bonnie"));
+                } else if (freddyPosition == 0 && bonniePosition > 0 && chicaPosition > 0) {
+					loadCamTo(0, (picRoll <= 10)
+									? getPath("animatronic/cam1a/", "cam1a-freddyStare")
+									: getPath("animatronic/cam1a/", "cam1a-freddy"));
+                } else {
+                    loadCamTo(0, getPath("animatronic/cam1a/", "cam1a-empty"));
+                }
+
+                const std::string cam1bRight = getPath("main/", "cam1b-r");
+                if (chicaPosition == 1) {
+                    loadCamTo(1, getPath("animatronic/cam1b/", chicaD1 ? "cam1b-chicaclose" : "cam1b-chica"), cam1bRight);
+                } else if (bonniePosition == 1) {
+                    loadCamTo(1, getPath("animatronic/cam1b/", bonnieCam1bClose ? "cam1b-bonnieclose" : "cam1b-bonnie"), cam1bRight);
+                } else if (freddyPosition == 1) {
+                    loadCamTo(1, getPath("animatronic/cam1b/", "cam1b-freddy"), cam1bRight);
+                } else {
+                    loadCamTo(1, getPath("main/", "cam1b"), cam1bRight);
+                }
+
+                int foxyPosInt = static_cast<int>(foxyPosition);
+                const std::string cam1cRight = getPath("main/", "cam1c-r");
+                switch (foxyPosInt) {
+                    case 0:
+                        loadCamTo(2, getPath("main/", "cam1c"), cam1cRight);
+                        break;
+                    case 1:
+                        loadCamTo(2, getPath("animatronic/cam1c/", "cam1c-foxy1"), cam1cRight);
+                        break;
+                    case 2:
+                        loadCamTo(2, getPath("animatronic/cam1c/", "cam1c-foxy2"), cam1cRight);
+                        break;
+                    case 3:
+                        loadCamTo(2, getPath("animatronic/cam1c/",
+                            (picRoll <= 10) ? "cam1c-foxy4" : "cam1c-foxy3"), cam1cRight);
+                        break;
+                    default:
+                        loadCamTo(2, getPath("animatronic/cam1c/", "cam1c-foxy3"), cam1cRight);
+                        break;
+                }
+
+				loadCamTo(3, (bonniePosition == 3)
+								? getPath("animatronic/cam2a/", "cam2a-bonnie")
+								: getPath("main/", "cam2a"),
+								getPath("main/", "cam2a-r"));
+
+				std::string flickerPath = (bonniePosition == 3)
+									? getPath("main/", "cam2a")
+									: getPath("main/", "cam2a-l");
+				if (cam2aPath != flickerPath || cam2aFlicker == nullptr) {
+					cam2aPath = flickerPath;
+					cam2aFlicker = camCacheGet(flickerPath);
+				}
+
+                loadCamTo(4, (bonniePosition == 5)
+                ? ((save::whichNight >= 4 && camScareRoll >= 29)
+                        ? getPath("animatronic/cam2b/", "cam2b-bonnieScare")
+                        : getPath("animatronic/cam2b/", "cam2b-bonnie"))
+								: (goldenFreddyState >= 1 ? getPath("main/", "cam2b-egg2")
+												: (picRoll == 1 ? getPath("main/", "cam2b-egg1")
+																: getPath("main/", "cam2b"))),
+				(bonniePosition == 5) ? getPath("main/", "cam2b-r") : "");
+
+                loadCamTo(5, (bonniePosition == 4)
+                                ? getPath("animatronic/cam3/", "cam3-bonnie")
+                                : getPath("main/", "cam3"));
+
+                const std::string cam4aRight = getPath("main/", "cam4a-r");
+                if (chicaPosition == 3 || chicaPosition == 4) {
+                    if (chicaD1) loadCamTo(6, getPath("animatronic/cam4a/", "cam4a-chicaclose"));
+                    else        loadCamTo(6, getPath("animatronic/cam4a/", "cam4a-chica"), cam4aRight);
+                } else if (freddyPosition == 4) {
+                    loadCamTo(6, getPath("animatronic/cam4a/", "cam4a-freddy"), cam4aRight);
+                } else {
+                    if (picRoll == 99) {
+                        loadCamTo(6, getPath("main/", "cam4a-egg1"));
+                    } else if (picRoll == 100) {
+                        loadCamTo(6, getPath("main/", "cam4a-egg2"));
+                    } else {
+                        loadCamTo(6, getPath("main/", "cam4a"), cam4aRight);
+                    }
+                }
+
+                const std::string cam4bRight = getPath("main/", "cam4b-r");
+                if (chicaPosition == 5) {
+                    loadCamTo(7, (save::whichNight >= 4 && camScareRoll >= 29)
+                        ? getPath("animatronic/cam4b/", "cam4b-chicaScare")
+                        : getPath("animatronic/cam4b/", "cam4b-chica"), cam4bRight);
+                } else if (freddyPosition == 5) {
+                    loadCamTo(7, getPath("animatronic/cam4b/", "cam4b-freddy"));
+                } else {
+                    loadCamTo(7, getPath("main/", "cam4b"), cam4bRight);
+                }
+
+                loadCamTo(8, (bonniePosition == 7)
+							? ((picRoll <= 10)
+									? getPath("animatronic/cam5/", "cam5-bonnieclose")
+									: getPath("animatronic/cam5/", "cam5-bonnie"))
+							: ((picRoll <= 5)
+									? getPath("main/", "cam5-egg")
+									: getPath("main/", "cam5")));
+
+                loadCamTo(9, getPath("main/", "cam6"));
+
+                if (chicaPosition == 7 || chicaPosition == 8) {
+                    loadCamTo(10, getPath("animatronic/cam7/", chicaD1 ? "cam7-chicaclose" : "cam7-chica"));
+                } else if (freddyPosition == 2) {
+                    loadCamTo(10, getPath("animatronic/cam7/", "cam7-freddy"));
+                } else {
+                    loadCamTo(10, getPath("main/", "cam7"));
+                }
+
+                loaded = true;
+            }
+
+            void unloadCams(){
+				if (!loaded) return;
+				for (int i = 0; i < 11; i++) {
+					cams[i] = nullptr;
+					camsRight[i] = nullptr;
+					camPath[i].clear();
+					camRightPath[i].clear();
+				}
+				cam2aFlicker = nullptr;
+				cam2aPath.clear();
+				camCacheClear();
+				camPreloadIndex = 0;
+				loaded = false;
+			}
+
+            Image *camNames[11];
+            Image *camButtons[11];
+            Image *camButtonsSelected[11];
+            Image *camBorder;
+            Image *recording;
+            Image *camMap;
+            Image *mapIcons;
+            Image *pause;
+            Image *pauseContinue;
+            Image *pauseMenu;
+
+            void loadCamUi(){
+                camBorder = loadPng4444("romfs/gfx/office/ui/camera_border.png");
+				if (!camBorder){
+					LOG("WARNING: failed to load camera_border.png\n");
+				}
+
+                camMap = loadPng4444("romfs/gfx/office/ui/camera-map.png");
+				if (!camMap){
+					LOG("WARNING: failed to load camMap.png\n");
+				}
+
+                mapIcons = loadPng5650("romfs/gfx/office/ui/mapIcons.png");
+				if (!mapIcons){
+					LOG("WARNING: failed to load mapIcons.png\n");
+				}
+
+                pause = loadPng4444("romfs/gfx/office/ui/pause.png");
+				if (!pause){
+					LOG("WARNING: failed to load pause.png\n");
+				}
+
+                pauseContinue = loadPng4444("romfs/gfx/office/ui/continue.png");
+				if (!pauseContinue){
+					LOG("WARNING: failed to load continue.png\n");
+				}
+
+                pauseMenu = loadPng4444("romfs/gfx/office/ui/menu.png");
+				if (!pauseMenu){
+					LOG("WARNING: failed to load menu.png\n");
+				}
+
+                recording = loadPng4444("romfs/gfx/office/ui/recording.png");
+				if (!recording){
+					LOG("WARNING: failed to load recording.png\n");
+				}
+
+				static const char* camNamesPaths[] = {
+					"romfs/gfx/office/ui/cam-names/ShowStage.png",
+					"romfs/gfx/office/ui/cam-names/DiningArea.png",
+					"romfs/gfx/office/ui/cam-names/PirateCove.png",
+					"romfs/gfx/office/ui/cam-names/W-Hall.png",
+					"romfs/gfx/office/ui/cam-names/W-Hall-corner.png",
+					"romfs/gfx/office/ui/cam-names/SupplyCloset.png",
+					"romfs/gfx/office/ui/cam-names/E-Hall.png",
+					"romfs/gfx/office/ui/cam-names/E-Hall-corner.png",
+					"romfs/gfx/office/ui/cam-names/BackStage.png",
+					"romfs/gfx/office/ui/cam-names/Kitchen.png",
+					"romfs/gfx/office/ui/cam-names/Restrooms.png"
+				};
+				for (int i = 0; i < 11; i++) {
+					camNames[i] = loadPng4444(camNamesPaths[i]);
+					if (!camNames[i]) {
+						LOG("WARNING: failed to load %s\n", camNamesPaths[i]);
+					}
+				}
+
+
+				int oldSwizzleToVRam = swizzleToVRam;
+				swizzleToVRam = 0;
+
+				static const char* camButtonsPaths[] = {
+					"romfs/gfx/office/camera/main/buttons/cam1a.png",
+					"romfs/gfx/office/camera/main/buttons/cam1b.png",
+					"romfs/gfx/office/camera/main/buttons/cam1c.png",
+					"romfs/gfx/office/camera/main/buttons/cam2a.png",
+					"romfs/gfx/office/camera/main/buttons/cam2b.png",
+					"romfs/gfx/office/camera/main/buttons/cam3.png",
+					"romfs/gfx/office/camera/main/buttons/cam4a.png",
+					"romfs/gfx/office/camera/main/buttons/cam4b.png",
+					"romfs/gfx/office/camera/main/buttons/cam5.png",
+					"romfs/gfx/office/camera/main/buttons/cam6.png",
+					"romfs/gfx/office/camera/main/buttons/cam7.png"
+				};
+				for (int i = 0; i < 11; i++) {
+					camButtons[i] = loadPng5650(camButtonsPaths[i]);
+					if (!camButtons[i]) {
+						LOG("WARNING: failed to load %s\n", camButtonsPaths[i]);
+					}
+				}
+
+				static const char* camButtonsSelectedPaths[] = {
+					"romfs/gfx/office/camera/main/buttons/cam1a-s.png",
+					"romfs/gfx/office/camera/main/buttons/cam1b-s.png",
+					"romfs/gfx/office/camera/main/buttons/cam1c-s.png",
+					"romfs/gfx/office/camera/main/buttons/cam2a-s.png",
+					"romfs/gfx/office/camera/main/buttons/cam2b-s.png",
+					"romfs/gfx/office/camera/main/buttons/cam3-s.png",
+					"romfs/gfx/office/camera/main/buttons/cam4a-s.png",
+					"romfs/gfx/office/camera/main/buttons/cam4b-s.png",
+					"romfs/gfx/office/camera/main/buttons/cam5-s.png",
+					"romfs/gfx/office/camera/main/buttons/cam6-s.png",
+					"romfs/gfx/office/camera/main/buttons/cam7-s.png"
+				};
+				for (int i = 0; i < 11; i++) {
+					camButtonsSelected[i] = loadPng5650(camButtonsSelectedPaths[i]);
+					if (!camButtonsSelected[i]) {
+						LOG("WARNING: failed to load %s\n", camButtonsSelectedPaths[i]);
+					}
+				}
+
+				swizzleToVRam = oldSwizzleToVRam;
+            }
+            void unloadCamUi(){
+                freeImage(camBorder);
+				camBorder = nullptr;
+                freeImage(camMap);
+				camMap = nullptr;
+                freeImage(mapIcons);
+				mapIcons = nullptr;
+                freeImage(pause);
+				pause = nullptr;
+                freeImage(pauseContinue);
+				pauseContinue = nullptr;
+                freeImage(pauseMenu);
+				pauseMenu = nullptr;
+                freeImage(recording);
+				recording = nullptr;
+
+				for (int i = 0; i < 11; i++) {
+					freeImage(camNames[i]);
+					camNames[i] = nullptr;
+
+					freeImage(camButtons[i]);
+					camButtons[i] = nullptr;
+
+					freeImage(camButtonsSelected[i]);
+					camButtonsSelected[i] = nullptr;
+				}
+            }
+        }
+
+        namespace customnight{
+            Image *icons[4];
+            Image *reticle;
+            Image *instructions[2];
+            Image *title;
+            Image *arrows[2];
+            Image *levelDesc;
+            Image *difficulty;
+            Image *names[4];
+            Image *create;
+            Image *exit;
+            Image *goldFreddy;
+
+            void loadIcons(){
+				static const char* iconsPaths[] = {
+					"romfs/gfx/customnight/icons/freddy.png",
+					"romfs/gfx/customnight/icons/bonnie.png",
+					"romfs/gfx/customnight/icons/chika.png",
+					"romfs/gfx/customnight/icons/foxy.png"
+				};
+				for (int i = 0; i < 4; i++) {
+					icons[i] = loadPng5650(iconsPaths[i]);
+					if (!icons[i]) {
+						LOG("WARNING: failed to load %s\n", iconsPaths[i]);
+					}
+				}
+			}
+            void unloadIcons(){
+                for (int i = 0; i < 4; i++) {
+                    freeImage(icons[i]);
+                    icons[i] = nullptr;
+                }
+            }
+
+            void loadReticle(){
+                reticle = loadPng4444("romfs/gfx/customnight/icons/reticle.png");
+				if (!reticle){
+					LOG("WARNING: failed to load reticle.png\n");
+				}
+            }
+            void unloadReticle(){
+                freeImage(reticle);
+				reticle = nullptr;
+            }
+
+            void loadInstructions(){
+                instructions[0] = loadPng5650("romfs/gfx/customnight/ui/L.png");
+				if (!instructions[0]) LOG("WARNING: failed to load L.png\n");
+
+                instructions[1] = loadPng5650("romfs/gfx/customnight/ui/R.png");
+				if (!instructions[1]) LOG("WARNING: failed to load R.png\n");
+            }
+            void unloadInstructions(){
+                for (int i = 0; i < 2; i++) {
+                    freeImage(instructions[i]);
+                    instructions[i] = nullptr;
+                }
+            }
+
+            void loadTitle(){
+                title = loadPng5650("romfs/gfx/customnight/ui/title.png");
+				if (!title){
+					LOG("WARNING: failed to load title.png\n");
+				}
+            }
+            void unloadTitle(){
+                freeImage(title);
+				title = nullptr;
+            }
+
+            void loadArrows(){
+                arrows[0] = loadPng5650("romfs/gfx/customnight/ui/left.png");
+				if (!arrows[0]) LOG("WARNING: failed to load left.png\n");
+
+                arrows[1] = loadPng5650("romfs/gfx/customnight/ui/right.png");
+				if (!arrows[1]) LOG("WARNING: failed to load right.png\n");
+            }
+            void unloadArrows(){
+                for (int i = 0; i < 2; i++) {
+                    freeImage(arrows[i]);
+                    arrows[i] = nullptr;
+                }
+            }
+
+            void loadText(){
+                levelDesc = loadPng5650("romfs/gfx/customnight/ui/AI.png");
+				if (!levelDesc){
+					LOG("WARNING: failed to load AI.png\n");
+				}
+
+                difficulty = loadPng5650("romfs/gfx/customnight/ui/difficulty.png");
+				if (!difficulty){
+					LOG("WARNING: failed to load difficulty.png\n");
+				}
+            }
+            void unloadText(){
+                freeImage(levelDesc);
+				levelDesc = nullptr;
+                freeImage(difficulty);
+				difficulty = nullptr;
+            }
+
+            void loadNames(){
+				static const char* namesPaths[] = {
+					"romfs/gfx/customnight/ui/freddy.png",
+					"romfs/gfx/customnight/ui/bonnie.png",
+					"romfs/gfx/customnight/ui/chika.png",
+					"romfs/gfx/customnight/ui/foxy.png"
+				};
+				for (int i = 0; i < 4; i++) {
+					names[i] = loadPng5650(namesPaths[i]);
+					if (!names[i]) {
+						LOG("WARNING: failed to load %s\n", namesPaths[i]);
+					}
+				}
+            }
+            void unloadNames(){
+                for (int i = 0; i < 4; i++) {
+                    freeImage(names[i]);
+                    names[i] = nullptr;
+                }
+            }
+
+            void loadActions(){
+                create = loadPng5650("romfs/gfx/customnight/ui/create.png");
+				if (!create){
+					LOG("WARNING: failed to load create.png\n");
+				}
+
+                exit = loadPng5650("romfs/gfx/customnight/ui/exit.png");
+				if (!exit){
+					LOG("WARNING: failed to load exit.png\n");
+				}
+            }
+            void unloadActions(){
+                freeImage(create);
+				create = nullptr;
+                freeImage(exit);
+				exit = nullptr;
+            }
+
+            void loadGoldenFreddy(){
+                goldFreddy = loadPng5650("romfs/gfx/jumpscare/gold.png");
+				if (!goldFreddy){
+					LOG("WARNING: failed to load gold.png\n");
+				}
+            }
+            void unloadGoldenFreddy(){
+                freeImage(goldFreddy);
+				goldFreddy = nullptr;
+            }
+        }
+    }
+
+    namespace n_jumpscare{
+        Image *jumpscareAnim[11];
+		Image *jumpscareAnim2[14];
+        float whichJumpscare;
+
+
+        bool loaded = false;
+
+        void loadFreddy(){
+			static const char* jumpscareAnimPaths[] = {
+				"romfs/gfx/jumpscare/freddy/0.png",
+				"romfs/gfx/jumpscare/freddy/1.png",
+				"romfs/gfx/jumpscare/freddy/2.png",
+				"romfs/gfx/jumpscare/freddy/3.png",
+				"romfs/gfx/jumpscare/freddy/4.png",
+				"romfs/gfx/jumpscare/freddy/5.png",
+				"romfs/gfx/jumpscare/freddy/6.png",
+				"romfs/gfx/jumpscare/freddy/7.png",
+				"romfs/gfx/jumpscare/freddy/8.png",
+				"romfs/gfx/jumpscare/freddy/9.png",
+				"romfs/gfx/jumpscare/freddy/10.png"
+			};
+			for (int i = 0; i < 11; i++) {
+				jumpscareAnim[i] = loadPng5650(jumpscareAnimPaths[i]);
+				if (!jumpscareAnim[i]) {
+					LOG("WARNING: failed to load %s\n", jumpscareAnimPaths[i]);
+				}
+			}
+
+			loaded = true;
+		}
+
+		void loadFreddy2(){
+			static const char* jumpscareAnim2Paths[] = {
+				"romfs/gfx/jumpscare/freddy2/0.png",
+				"romfs/gfx/jumpscare/freddy2/1.png",
+				"romfs/gfx/jumpscare/freddy2/2.png",
+				"romfs/gfx/jumpscare/freddy2/3.png",
+				"romfs/gfx/jumpscare/freddy2/4.png",
+				"romfs/gfx/jumpscare/freddy2/5.png",
+				"romfs/gfx/jumpscare/freddy2/6.png",
+				"romfs/gfx/jumpscare/freddy2/7.png",
+				"romfs/gfx/jumpscare/freddy2/8.png",
+				"romfs/gfx/jumpscare/freddy2/9.png",
+				"romfs/gfx/jumpscare/freddy2/10.png",
+				"romfs/gfx/jumpscare/freddy2/11.png",
+				"romfs/gfx/jumpscare/freddy2/12.png",
+				"romfs/gfx/jumpscare/freddy2/13.png"
+			};
+			for (int i = 0; i < 14; i++) {
+				jumpscareAnim2[i] = loadPng5650(jumpscareAnim2Paths[i]);
+				if (!jumpscareAnim2[i]) {
+					LOG("WARNING: failed to load %s\n", jumpscareAnim2Paths[i]);
+				}
+			}
+
+			loaded = true;
+		}
+
+        void loadBonnie(){
+			static const char* jumpscareAnimPaths[] = {
+				"romfs/gfx/jumpscare/bonnie/0.png",
+				"romfs/gfx/jumpscare/bonnie/1.png",
+				"romfs/gfx/jumpscare/bonnie/2.png",
+				"romfs/gfx/jumpscare/bonnie/3.png",
+				"romfs/gfx/jumpscare/bonnie/4.png",
+				"romfs/gfx/jumpscare/bonnie/5.png",
+				"romfs/gfx/jumpscare/bonnie/6.png",
+				"romfs/gfx/jumpscare/bonnie/7.png",
+				"romfs/gfx/jumpscare/bonnie/8.png",
+				"romfs/gfx/jumpscare/bonnie/9.png",
+				"romfs/gfx/jumpscare/bonnie/10.png"
+			};
+			for (int i = 0; i < 11; i++) {
+				jumpscareAnim[i] = loadPng5650(jumpscareAnimPaths[i]);
+				if (!jumpscareAnim[i]) {
+					LOG("WARNING: failed to load %s\n", jumpscareAnimPaths[i]);
+				}
+			}
+
+			loaded = true;
+		}
+
+		void loadChica(){
+			static const char* jumpscareAnimPaths[] = {
+				"romfs/gfx/jumpscare/chica/0.png",
+				"romfs/gfx/jumpscare/chica/1.png",
+				"romfs/gfx/jumpscare/chica/2.png",
+				"romfs/gfx/jumpscare/chica/3.png",
+				"romfs/gfx/jumpscare/chica/4.png",
+				"romfs/gfx/jumpscare/chica/5.png",
+				"romfs/gfx/jumpscare/chica/6.png",
+				"romfs/gfx/jumpscare/chica/7.png",
+				"romfs/gfx/jumpscare/chica/8.png",
+				"romfs/gfx/jumpscare/chica/9.png",
+				"romfs/gfx/jumpscare/chica/10.png"
+			};
+			for (int i = 0; i < 11; i++) {
+				jumpscareAnim[i] = loadPng5650(jumpscareAnimPaths[i]);
+				if (!jumpscareAnim[i]) {
+					LOG("WARNING: failed to load %s\n", jumpscareAnimPaths[i]);
+				}
+			}
+
+			loaded = true;
+		}
+
+		void loadFoxy(){
+			static const char* jumpscareAnimPaths[] = {
+				"romfs/gfx/jumpscare/foxy/0.png",
+				"romfs/gfx/jumpscare/foxy/1.png",
+				"romfs/gfx/jumpscare/foxy/2.png",
+				"romfs/gfx/jumpscare/foxy/3.png",
+				"romfs/gfx/jumpscare/foxy/4.png",
+				"romfs/gfx/jumpscare/foxy/5.png",
+				"romfs/gfx/jumpscare/foxy/6.png",
+				"romfs/gfx/jumpscare/foxy/7.png",
+				"romfs/gfx/jumpscare/foxy/8.png",
+				"romfs/gfx/jumpscare/foxy/9.png",
+				"romfs/gfx/jumpscare/foxy/10.png"
+			};
+			for (int i = 0; i < 11; i++) {
+				jumpscareAnim[i] = loadPng5650(jumpscareAnimPaths[i]);
+				if (!jumpscareAnim[i]) {
+					LOG("WARNING: failed to load %s\n", jumpscareAnimPaths[i]);
+				}
+			}
+
+			loaded = true;
+		}
+
+		void loadGoldenFreddy(){
+			jumpscareAnim[0] = loadPng5650("romfs/gfx/jumpscare/gold.png");
+			if (!jumpscareAnim[0]) {
+				LOG("WARNING: failed to load %s\n", "romfs/gfx/jumpscare/gold.png");
+			}
+
+			loaded = true;
+		}
+
+        void loadJumpscare(){
+			if (loaded) return;
+            if (whichJumpscare == 1){
+                loadFreddy();
+            }
+            else if (whichJumpscare == 2){
+                loadBonnie();
+            }
+            else if (whichJumpscare == 3){
+                loadChica();
+            }
+            else if (whichJumpscare == 4){
+                loadFoxy();
+            }
+			else if (whichJumpscare == 5){
+                loadFreddy2();
+            }
+			else if (whichJumpscare == 6){
+                loadGoldenFreddy();
+            }
+        }
+        void unloadJumpscare(){
+			if (!loaded) return;
+			for (int i = 0; i < 11; i++) {
+				freeImage(jumpscareAnim[i]);
+				jumpscareAnim[i] = nullptr;
+			}
+			for (int i = 0; i < 14; i++) {
+				freeImage(jumpscareAnim2[i]);
+				jumpscareAnim2[i] = nullptr;
+			}
+			loaded = false;
+        }
+    }
+}
+
+namespace officeImage{
+    Image *office1Sprites[5];
+    Image *office2Sprites[5];
+	Image *fanSprites[3];
+	Image *casidy;
+	Image *plush;
+
+    void loadOffice1Sprites(){
+		static const char* office1SpritesPaths[] = {
+			"romfs/gfx/office/chuncks/nothing/office_1.png",
+			"romfs/gfx/office/chuncks/left-empty/office_1.png",
+			"romfs/gfx/office/chuncks/right-empty/office_1.png",
+			"romfs/gfx/office/chuncks/left-bonnie/office_1.png",
+			"romfs/gfx/office/chuncks/right-chika/office_1.png"
+		};
+		for (int i = 0; i < 5; i++) {
+			office1Sprites[i] = loadPng5650(office1SpritesPaths[i]);
+			if (!office1Sprites[i]) {
+				LOG("WARNING: failed to load %s\n", office1SpritesPaths[i]);
+			}
+		}
+    }
+    void unloadOffice1Sprites(){
+        for (int i = 0; i < 5; i++) {
+            freeImage(office1Sprites[i]);
+            office1Sprites[i] = nullptr;
+        }
+    }
+
+    void loadOffice2Sprites(){
+		static const char* uniquePaths[] = {
+			"romfs/gfx/office/chuncks/nothing/office_2.png",
+			"romfs/gfx/office/chuncks/left-empty/office_2.png",
+		};
+		office2Sprites[0] = loadPng5650(uniquePaths[0]);
+		if (!office2Sprites[0]) LOG("WARNING: failed to load %s\n", uniquePaths[0]);
+		office2Sprites[1] = loadPng5650(uniquePaths[1]);
+		if (!office2Sprites[1]) LOG("WARNING: failed to load %s\n", uniquePaths[1]);
+
+		office2Sprites[2] = office2Sprites[0];
+		office2Sprites[3] = office2Sprites[0];
+		office2Sprites[4] = office2Sprites[1];
+    }
+    void unloadOffice2Sprites(){
+        freeImage(office2Sprites[0]); office2Sprites[0] = nullptr;
+        freeImage(office2Sprites[1]); office2Sprites[1] = nullptr;
+		office2Sprites[2] = office2Sprites[3] = office2Sprites[4] = nullptr;
+    }
+
+	void loadFanSprites(){
+		static const char* fanSpritesPaths[] = {
+			"romfs/gfx/office/chuncks/fan/fan1.png",
+			"romfs/gfx/office/chuncks/fan/fan2.png",
+			"romfs/gfx/office/chuncks/fan/fan3.png"
+		};
+		for (int i = 0; i < 3; i++) {
+			fanSprites[i] = loadPng5650(fanSpritesPaths[i]);
+			if (!fanSprites[i]) LOG("WARNING: failed to load %s\n", fanSpritesPaths[i]);
+		}
+    }
+    void unloadFanSprites(){
+        for (int i = 0; i < 3; i++) {
+            freeImage(fanSprites[i]);
+            fanSprites[i] = nullptr;
+        }
+    }
+
+	void loadGoldenFreddySprites(){
+		casidy = loadPng4444("romfs/gfx/office/chuncks/goldenFreddy.png");
+
+		if (!casidy){
+			LOG("WARNING: failed to load goldenFreddy.png\n");
+		}
+    }
+    void unloadGoldenFreddySprites(){
+        freeImage(casidy);
+		casidy = nullptr;
+    }
+	
+	void loadPlushSprites(){
+	    plush = loadPng4444("romfs/gfx/office/ui/plush.png");
+		if (!plush){
+			LOG("WARNING: failed to load plush.png\n");
+		}
+	}
+	
+	void unloadPlushSprites(){
+		freeImage(plush);
+		plush = nullptr;
+	}
+}
+
+namespace text{
+    namespace global{
+        Image *nightNumbersNormal[10];
+        Image *nightNumbersPixel[10];
+		Image *Night;
+        Image *symbols;
+		Image *symbols2[4];
+
+        void loadNightText(){
+			if (nightNumbersNormal[0] != nullptr) return;
+
+			int oldSwizzleToVRam = swizzleToVRam;
+			swizzleToVRam = 1;
+
+			static const char* nightNumbersNormalPaths[] = {
+				"romfs/gfx/global/numbers/normal/0.png",
+				"romfs/gfx/global/numbers/normal/1.png",
+				"romfs/gfx/global/numbers/normal/2.png",
+				"romfs/gfx/global/numbers/normal/3.png",
+				"romfs/gfx/global/numbers/normal/4.png",
+				"romfs/gfx/global/numbers/normal/5.png",
+				"romfs/gfx/global/numbers/normal/6.png",
+				"romfs/gfx/global/numbers/normal/7.png",
+				"romfs/gfx/global/numbers/normal/8.png",
+				"romfs/gfx/global/numbers/normal/9.png"
+			};
+			for (int i = 0; i < 10; i++) {
+				nightNumbersNormal[i] = loadPng4444(nightNumbersNormalPaths[i]);
+				if (!nightNumbersNormal[i]) {
+					LOG("WARNING: failed to load %s\n", nightNumbersNormalPaths[i]);
+				}
+			}
+
+
+			static const char* nightNumbersPixelPaths[] = {
+				"romfs/gfx/global/numbers/pixel/0.png",
+				"romfs/gfx/global/numbers/pixel/1.png",
+				"romfs/gfx/global/numbers/pixel/2.png",
+				"romfs/gfx/global/numbers/pixel/3.png",
+				"romfs/gfx/global/numbers/pixel/4.png",
+				"romfs/gfx/global/numbers/pixel/5.png",
+				"romfs/gfx/global/numbers/pixel/6.png",
+				"romfs/gfx/global/numbers/pixel/7.png",
+				"romfs/gfx/global/numbers/pixel/8.png",
+				"romfs/gfx/global/numbers/pixel/9.png"
+			};
+			for (int i = 0; i < 10; i++) {
+				nightNumbersPixel[i] = loadPng4444(nightNumbersPixelPaths[i]);
+				if (!nightNumbersPixel[i]) {
+					LOG("WARNING: failed to load %s\n", nightNumbersPixelPaths[i]);
+				}
+			}
+
+
+            Night = loadPng4444("romfs/gfx/global/numbers/symbols/night.png");
+			if (!Night) LOG("WARNING: failed to load night.png\n");
+
+			symbols = loadPng4444("romfs/gfx/global/numbers/symbols/%.png");
+			if (!symbols) LOG("WARNING: failed to load symbols/%.png\n");
+
+
+			static const char* symbols2Paths[] = {
+				"romfs/gfx/global/numbers/symbols/st.png",
+				"romfs/gfx/global/numbers/symbols/nd.png",
+				"romfs/gfx/global/numbers/symbols/rd.png",
+				"romfs/gfx/global/numbers/symbols/th.png"
+			};
+			for (int i = 0; i < 4; i++) {
+				symbols2[i] = loadPng4444(symbols2Paths[i]);
+				if (!symbols2[i]) {
+					LOG("WARNING: failed to load %s\n", symbols2Paths[i]);
+				}
+			}
+
+			swizzleToVRam = oldSwizzleToVRam;
+		}
+        void unloadNightText(){
+			for (int i = 0; i < 10; i++) {
+				freeImage(nightNumbersNormal[i]);
+				nightNumbersNormal[i] = nullptr;
+
+				freeImage(nightNumbersPixel[i]);
+				nightNumbersPixel[i] = nullptr;
+			}
+
+            freeImage(symbols);
+			symbols = nullptr;
+
+			freeImage(Night);
+			Night = nullptr;
+
+			for (int i = 0; i < 4; i++) {
+				freeImage(symbols2[i]);
+				symbols2[i] = nullptr;
+			}
+        }
+    }
+}

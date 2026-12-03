@@ -1,0 +1,1009 @@
+#include "included/global.hpp"
+#include "included/mixer.hpp"
+
+#include "included/image2.hpp"
+#include "included/audio.hpp"
+#include "included/state.hpp"
+#include "included/save.hpp"
+#include "included/power.hpp"
+#include "included/time.hpp"
+#include "included/camera.hpp"
+
+#include "included/warning.hpp"
+#include "included/menu.hpp"
+#include "included/newspaper.hpp"
+#include "included/nightinfo.hpp"
+#include "included/nightload.hpp"
+#include "included/office.hpp"
+#include "included/customnight.hpp"
+#include "included/sixam.hpp"
+#include "included/dead.hpp"
+#include "included/ending.hpp"
+#include "included/jumpscare.hpp"
+#include "included/powerout.hpp"
+
+#include <cstdlib>
+#include <cstddef>
+#include <psprtc.h>
+
+using namespace std;
+
+constexpr int BUF_WIDTH = 512;
+constexpr int SCR_WIDTH = 480;
+constexpr int SCR_HEIGHT = 272;
+
+PSP_MODULE_INFO("FNaF 1 PSP v1.0", 0, 1, 0);
+PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
+PSP_HEAP_SIZE_KB(-1024);
+
+unsigned int __attribute__((aligned(16))) DisplayList[65536];
+
+static size_t guMemoryUsed = 0;
+static const size_t GU_MEMORY_LIMIT = 512 * 1024;
+
+extern "C" void* guGetMemoryChecked(size_t size)
+{
+    if (size == 0)
+        return NULL;
+
+    size_t alignedSize = (size + 3) & ~(size_t)3;
+
+    size_t cost = alignedSize + 8;
+
+    if (guMemoryUsed > GU_MEMORY_LIMIT ||
+        cost > GU_MEMORY_LIMIT - guMemoryUsed)
+        return NULL;
+
+    void* ptr = sceGuGetMemory((int)size);
+
+    if (ptr)
+        guMemoryUsed += cost;
+
+    return ptr;
+}
+
+int exit_callback(int, int, void*) {
+    sceKernelExitGame();
+    return 0;
+}
+
+int callbackThread(SceSize, void*){
+    int cbid = sceKernelCreateCallback("Exit Callback", exit_callback, NULL);
+    sceKernelRegisterExitCallback(cbid);
+
+    sceKernelSleepThreadCB();
+    return 0;
+}
+
+void setupCallbacks(){
+    int thid = sceKernelCreateThread("update_thread", callbackThread, 0x11, 0xFA0, 0, NULL);
+    if (thid >= 0){
+        sceKernelStartThread(thid, 0, NULL);
+    }
+}
+
+void* fbp0 = NULL;
+void* fbp1 = NULL;
+
+
+void InitGU()
+{
+    // -----------------------------------------
+    // Framebuffer initialization
+    // -----------------------------------------
+    fbp0 = getStaticVramBuffer(BUF_WIDTH, SCR_HEIGHT, GU_PSM_5650);
+    fbp1 = getStaticVramBuffer(BUF_WIDTH, SCR_HEIGHT, GU_PSM_5650);
+
+    // -----------------------------------------
+    // GU initialization
+    // -----------------------------------------
+    sceGuInit();
+
+    guMemoryUsed = 0;
+    sceGuStart(GU_DIRECT, DisplayList);
+
+    // -----------------------------------------
+    // Display configuration
+    // -----------------------------------------
+    sceGuDrawBuffer(GU_PSM_5650, fbp0, BUF_WIDTH);
+    sceGuDispBuffer(SCR_WIDTH, SCR_HEIGHT, fbp1, BUF_WIDTH);
+
+    sceGuOffset(2048 - (SCR_WIDTH / 2), 2048 - (SCR_HEIGHT / 2));
+
+    sceGuViewport(2048, 2048, SCR_WIDTH, SCR_HEIGHT);
+
+    sceGuScissor(0, 0, SCR_WIDTH, SCR_HEIGHT);
+    sceGuEnable(GU_SCISSOR_TEST);
+
+    sceGuClear(GU_COLOR_BUFFER_BIT);
+
+    // -----------------------------------------
+    // Rendering configuration
+    // -----------------------------------------
+    sceGuFrontFace(GU_CW);
+    sceGuShadeModel(GU_FLAT);
+
+    sceGuEnable(GU_CULL_FACE);
+
+    // -----------------------------------------
+    // Alpha and blending
+    // -----------------------------------------
+    sceGuAlphaFunc(GU_GREATER, 0, 0xff);
+    sceGuEnable(GU_ALPHA_TEST);
+
+    sceGuEnable(GU_BLEND);
+    sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
+
+    // -----------------------------------------
+    // Texture configuration
+    // -----------------------------------------
+    sceGuTexMode(GU_PSM_5650, 0, 0, 0);
+    sceGuTexFunc(GU_TFX_REPLACE, GU_TCC_RGBA);
+    sceGuTexFilter(GU_NEAREST, GU_NEAREST);
+
+    sceGuEnable(GU_TEXTURE_2D);
+
+    // -----------------------------------------
+    // Camera and projection
+    // -----------------------------------------
+    sceGumMatrixMode(GU_PROJECTION);
+    sceGumLoadIdentity();
+    sceGumPerspective(70.0f, 16.0f / 9.0f, 0.5f, 1000.0f);
+
+    sceGumMatrixMode(GU_VIEW);
+    sceGumLoadIdentity();
+
+    // -----------------------------------------
+    // Finish initialization
+    // -----------------------------------------
+    sceGuFinish();
+    sceGuSync(0, 0);
+
+    sceDisplayWaitVblankStart();
+    sceGuDisplay(GU_TRUE);
+}
+
+void initEngine(){
+    setupCallbacks();
+    pspDebugScreenInit();
+
+	srand(sceKernelGetSystemTimeLow());
+
+    sceCtrlSetSamplingCycle(0);
+    sceCtrlSetSamplingMode(PSP_CTRL_MODE_ANALOG);
+
+    InitGU();
+
+    resetVRam();
+
+    VirtualFileInit();
+	mixerInitAuto();
+}
+
+void initGame(){
+    save::file();
+
+    image::global::n_static::loadStatic();
+    image::warning::loadWarning();
+	sfx::menu::loadMenuSfx();
+}
+
+bool reseted = true;
+
+void resetMain(){
+    if (reseted == false){
+        sprite::UI::office::freddyPosition = 0;
+        sprite::UI::office::bonniePosition = 0;
+        sprite::UI::office::chicaPosition = 0;
+        sprite::UI::office::foxyPosition = 0;
+
+		warning::reset();
+        timegame::reset();
+        office::reset();
+        camera::reset();
+        power::reset();
+        animatronic::reset();
+        nightinfo::reset();
+		nightload::reset();
+        sixam::reset();
+        jumpscare::reset();
+        powerout::reset();
+        newspaper::reset();
+        dead::reset();
+        customnight::reset();
+        ending::reset();
+
+        reseted = true;
+    }
+}
+
+void handleWarningState(){
+    warning::render::renderWarning();
+    warning::next::initMenu();
+}
+
+void handleRareState(){
+    menu::rare::render();
+    menu::rare::update();
+
+    resetMain();
+}
+
+static u64 wipeHoldStart = 0;
+static bool wipeDone = false;
+static const u64 WIPE_HOLD_MICROS = 2000000ULL;
+
+static void updateSaveWipe(const SceCtrlData& ctrlData){
+    if (!(ctrlData.Buttons & PSP_CTRL_TRIANGLE)){
+        wipeHoldStart = 0;
+        wipeDone = false;
+        return;
+    }
+    if (wipeDone) return;
+
+    u64 now;
+    sceRtcGetCurrentTick(&now);
+    if (wipeHoldStart == 0){ wipeHoldStart = now; return; }
+
+    if (now - wipeHoldStart >= WIPE_HOLD_MICROS){
+        save::clearData();
+        save::whichNight = 1;
+        save::mode1Unlocked = 0;
+        save::mode2Unlocked = 0;
+        save::starAmount = 0;
+
+        menu::menuCursor::cursorPos = 0;
+        menu::menuCursor::moveCursor();
+
+        sfx::menu::playMenuMove();
+        wipeDone = true;
+    }
+}
+
+float cursorMoveTime = 5;
+
+void handleMenuState(SceCtrlData ctrlData){
+	updateSaveWipe(ctrlData);
+
+    menu::render::renderBackground();
+    menu::render::animateBackground();
+	menu::render::animateBackgroundAlpha();
+
+    menu::n_static::renderStatic();
+    menu::n_static::animateStatic();
+	menu::n_static2::render();
+	menu::n_static2::animate();
+
+    if (menu::menuCursor::unlocksMode){
+        static int unlockRow = 0;
+
+        static const int cheatX[3] = {50, 150, 238};
+        static const int cheatW[3] = {201, 120, 102};
+        static const int cheatH[3] = {70, 70, 72};
+        const float cheatScale = 0.3f;
+
+        for (int i = 0; i < 3; i++){
+            drawSpriteAlphaScaled(0, 0, cheatW[i], cheatH[i], image::menu::selectionText2[i], cheatX[i], 136, 0, cheatScale);
+
+            const int cx = cheatX[i] + (int)(cheatW[i] * cheatScale) / 2;
+            if (menu::cheats::isOn(i)){
+                drawSpriteAlphaScaled(0, 0, 53, 34, image::menu::cheatOn,  cx - 13, 160, 0, 0.4f);
+            } else {
+                drawSpriteAlphaScaled(0, 0, 79, 34, image::menu::cheatOff, cx - 16, 160, 0, 0.4f);
+            }
+        }
+
+        static const int plushX[4] = {25, 136, 247, 358}; // 20 + i*(96+15)
+        const int plushY = 20;
+        for (int i = 0; i < 4; i++){
+            drawSpriteAlphaScaled(0, i * 80, 192, 80, image::menu::plushIcons, plushX[i], plushY, 0, 0.5f);
+            if (menu::plush::chosen[i]){
+                drawSpriteAlphaScaled(0, 0, 50, 50, image::menu::plushSelected, plushX[i] + 78, plushY+23, 0, 0.25f);
+            }
+        }
+        if (unlockRow == 1){
+            drawSpriteAlphaScaled(0, 0, 190, 80, image::menu::plushCursor, plushX[menu::plush::selected], plushY, 0, 0.5f);
+        }
+
+		drawSpriteAlpha(0, 0, 69, 18, sprite::UI::customnight::exit, 380, 242, 0);
+
+        if (unlockRow == 0){
+            const int selCX = cheatX[menu::cheats::selected] + (int)(cheatW[menu::cheats::selected] * cheatScale) / 2;
+            drawSpriteAlphaScaled(0, 0, 26, 43, image::menu::selectionCursor2, selCX - 5, 190, 0, 0.4f);
+        }
+
+        if (cursorMoveTime <= 0){
+            switch (ctrlData.Buttons){
+                case PSP_CTRL_UP:
+                    unlockRow = (unlockRow + 1) % 2;
+                    sfx::menu::playMenuMove();
+                    cursorMoveTime = 7;
+                    break;
+                case PSP_CTRL_DOWN:
+                    unlockRow = (unlockRow + 1) % 2;
+                    sfx::menu::playMenuMove();
+                    cursorMoveTime = 7;
+                    break;
+                case PSP_CTRL_LEFT:
+                    if (unlockRow == 0){
+                        menu::cheats::selected = (menu::cheats::selected + 2) % 3;
+                    } else {
+                        menu::plush::selected = (menu::plush::selected + 3) % 4;
+                    }
+                    sfx::menu::playMenuMove();
+                    cursorMoveTime = 7;
+                    break;
+                case PSP_CTRL_RIGHT:
+                    if (unlockRow == 0){
+                        menu::cheats::selected = (menu::cheats::selected + 1) % 3;
+                    } else {
+                        menu::plush::selected = (menu::plush::selected + 1) % 4;
+                    }
+                    sfx::menu::playMenuMove();
+                    cursorMoveTime = 7;
+                    break;
+                case PSP_CTRL_CROSS:
+                    if (unlockRow == 0){
+                        menu::cheats::toggle(menu::cheats::selected);
+                    } else {
+                        menu::plush::chosen[menu::plush::selected] = !menu::plush::chosen[menu::plush::selected];
+                    }
+                    sfx::menu::playMenuMove();
+                    cursorMoveTime = 7;
+                    break;
+                case PSP_CTRL_CIRCLE:
+                    menu::menuCursor::unlocksMode = false;
+                    menu::menuCursor::onUnlocks = true;
+                    unlockRow = 0;
+                    cursorMoveTime = 7;
+                    break;
+            }
+        }
+        else{
+            cursorMoveTime -= 1;
+        }
+        resetMain();
+        return;
+    }
+
+    if (menu::menuCursor::warningMode){
+        menu::render::renderLogo();
+
+        drawSpriteAlphaScaled(0, 0, 357, 36, image::menu::warning, 62, 150, 0, 0.3f);
+        drawSpriteAlphaScaled(0, 0, 48, 34, image::menu::warnNo,  62, 175, 0, 0.4f);
+        drawSpriteAlphaScaled(0, 0, 76, 34, image::menu::warnYes, 62, 205, 0, 0.4f);
+
+        const int warnY = (menu::menuCursor::warnSel == 0) ? 205 : 175;
+        drawSpriteAlphaScaled(0, 0, 43, 26, image::menu::selectionCursor, 30, warnY, 0, 0.5f);
+
+        if (cursorMoveTime <= 0){
+            switch (ctrlData.Buttons){
+                case PSP_CTRL_UP:
+                case PSP_CTRL_DOWN:
+                    menu::menuCursor::warnSel = (menu::menuCursor::warnSel + 1) % 2;
+                    sfx::menu::playMenuMove();
+                    cursorMoveTime = 7;
+                    break;
+                case PSP_CTRL_CROSS:
+                    if (menu::menuCursor::warnSel == 0){
+                        menu::menuCursor::initNewspaper();
+                        save::whichNight = 1;
+                        save::clearData();
+                        save::mode1Unlocked = 1;
+                        save::mode2Unlocked = 1;
+                        save::starAmount = 3;
+                    } else {
+                        menu::menuCursor::warningMode = false;
+                    }
+                    cursorMoveTime = 7;
+                    break;
+                case PSP_CTRL_CIRCLE:
+                    menu::menuCursor::warningMode = false;
+                    cursorMoveTime = 7;
+                    break;
+            }
+        }
+        else{
+            cursorMoveTime -= 1;
+        }
+        resetMain();
+        return;
+    }
+
+    menu::render::renderLogo();
+    menu::render::renderCopyright();
+    menu::render::renderTip();
+    menu::render::renderStars();
+    menu::menuCursor::renderCursor();
+
+    if (cursorMoveTime <= 0){
+        switch (ctrlData.Buttons){
+            case PSP_CTRL_CROSS:
+                if (menu::menuCursor::onUnlocks){
+                    menu::menuCursor::initUnlocks();
+                } else {
+                    menu::menuCursor::select();
+                }
+                cursorMoveTime = 7;
+                break;
+            case PSP_CTRL_RIGHT:
+                menu::menuCursor::onUnlocks = true;
+                sfx::menu::playMenuMove();
+                cursorMoveTime = 7;
+                break;
+            case PSP_CTRL_LEFT:
+                if (menu::menuCursor::onUnlocks){
+                    menu::menuCursor::onUnlocks = false;
+                    sfx::menu::playMenuMove();
+                    cursorMoveTime = 7;
+                }
+                break;
+            case PSP_CTRL_UP: {
+				menu::menuCursor::onUnlocks = false;
+				int oldPos = menu::menuCursor::cursorPos;
+				menu::menuCursor::cursorPos -= 1;
+				menu::menuCursor::moveCursor();
+				if (menu::menuCursor::cursorPos != oldPos){
+					sfx::menu::playMenuMove();
+				}
+				cursorMoveTime = 7;
+				break;
+			}
+			case PSP_CTRL_DOWN: {
+				menu::menuCursor::onUnlocks = false;
+				int oldPos = menu::menuCursor::cursorPos;
+				menu::menuCursor::cursorPos += 1;
+				menu::menuCursor::moveCursor();
+				if (menu::menuCursor::cursorPos != oldPos){
+					sfx::menu::playMenuMove();
+				}
+				cursorMoveTime = 7;
+				break;
+			}
+        }
+    }
+    else{
+        cursorMoveTime -= 1;
+    }
+
+    resetMain();
+}
+
+void handleNewspaperState(){
+    newspaper::render::renderNewspaper();
+    newspaper::next::initNightinfo();
+
+    resetMain();
+}
+
+void handleNightInfoState(){
+    nightinfo::render::renderNightinfo();
+	nightinfo::n_static2::animate();
+
+    nightinfo::next::loadNightload();
+	nightinfo::next::initNightload();
+
+    resetMain();
+}
+
+void handleNightloadState(){
+    nightload::render::renderClock();
+
+    if (!nightload::firstFrameShown) {
+        nightload::firstFrameShown = true;
+    } else if (!nightload::loaded) {
+        nightload::next::loadOffice();
+        nightload::loaded = sprite::UI::office::camsPreloaded();
+    } else {
+        nightload::next::initOffice();
+    }
+
+    resetMain();
+}
+
+static int lastCircusRoll = -1;
+static u64 lastCircusCheckTick = 0;
+static u64 circusTickResolution = 0;
+
+static u64 knockLast = 0;
+static void knockTick() {
+    u64 now;
+    sceRtcGetCurrentTick(&now);
+
+    if (knockLast == 0) {
+        knockLast = now;
+        return;
+    }
+
+    if (now - knockLast < 10000000ULL) return;
+
+    knockLast = now;
+
+    if (rand() % 50 == 0) {
+        sfx::office::playKnock();
+    }
+}
+
+static bool pauseActive = false;
+static int pauseDebounce = 0;
+
+void handleOfficeState(SceCtrlData ctrlData) {
+	if (office::clickCooldown > 0) office::clickCooldown -= 1;
+
+	if (office::blackout::active) {
+		if (!camera::isUsing) {
+			switch (ctrlData.Buttons) {
+				case PSP_CTRL_LEFT:  office::dir = office::Direction::Right; break;
+				case PSP_CTRL_RIGHT: office::dir = office::Direction::Left;  break;
+				default:             office::dir = office::Direction::None;  break;
+			}
+		}
+
+		timegame::update::updateTime();
+		if (!state::isOffice) {
+			reseted = false;
+			return;
+		}
+
+		office::main::moveOffice();
+		office::blackout::render();
+		office::blackout::update();
+		reseted = false;
+		return;
+	}
+
+	if (pauseDebounce > 0) pauseDebounce -= 1;
+
+	if (ctrlData.Buttons & PSP_CTRL_START){
+		if (pauseDebounce == 0){
+			pauseActive = !pauseActive;
+			pauseDebounce = 10;
+		}
+	}
+
+	if (pauseActive){
+		if (!camera::isUsing || camera::closing){
+			office::render::renderOffice();
+			office::render::renderFan();
+			office::render::renderPlush();
+			office::render::renderGoldenFreddy();
+			office::buttons::setButtonFrame();
+			office::render::renderButtons();
+			office::render::renderDoors();
+		}
+		camera::render::renderCamFlip();
+		if (camera::isUsing && animatronic::reloaded && sprite::UI::office::loaded &&
+			animatronic::foxy::position != 3 && animatronic::foxy::position != 4){
+			camera::render::renderCamera();
+		}
+		camera::n_static::renderStatic();
+		camera::n_static2::render();
+		camera::render::renderUi();
+		power::render::renderPowerLeft();
+		timegame::render::renderTime();
+		office::hallucination::render();
+
+		if (call::muteButtonVisible){
+			drawSpriteAlphaScaled(0, 0, 147, 31, sprite::UI::office::muteCall, 20, 15, 0, 0.5f);
+		}
+
+		Image *pz = sprite::UI::office::pause;
+		Image *pc = sprite::UI::office::pauseContinue;
+		Image *pm = sprite::UI::office::pauseMenu;
+
+
+		if (pz) drawSpriteAlpha(0, 0, 128, 34, pz, (480 - 128) / 2, 90, 0);
+		if (pc) drawSpriteAlphaScaled(0, 0, 253, 34, pc, 190, 140, 0, 0.4f);
+		if (pm) drawSpriteAlphaScaled(0, 0, 147, 34, pm, 210, 165, 0, 0.4f);
+
+		if (pauseDebounce == 0){
+			if (ctrlData.Buttons & PSP_CTRL_CROSS){
+				pauseActive = false;
+				pauseDebounce = 10;
+			}
+			else if (ctrlData.Buttons & PSP_CTRL_SQUARE){
+				pauseActive = false;
+				pauseDebounce = 10;
+
+				office::unloadOfficeResources();
+				save::readData();
+				menu::loadMenuResources(false);
+				state::isOffice = false;
+				state::isMenu = true;
+			}
+		}
+
+		reseted = false;
+		return;
+	}
+
+	{
+		const bool bZone = animatronic::bonnie::inOffice || (int)animatronic::bonnie::position == 6;
+		const bool cZone = animatronic::chika::inOffice  || (int)animatronic::chika::position == 6;
+		const bool fOxy  = animatronic::foxy::position >= 2;
+
+		int vol;
+		if (animatronic::freddy::inOffice)      vol = 100;
+		else if (bZone && cZone)                vol = fOxy ? 75 : 50;
+		else if (bZone || cZone)                vol = fOxy ? 50 : 30;
+		else                                    vol = fOxy ? 30 : 0;
+
+		ambience::office::setEerieVolume(vol);
+	}
+
+	u64 nowTick;
+    sceRtcGetCurrentTick(&nowTick);
+
+    if (circusTickResolution == 0) {
+        circusTickResolution = sceRtcGetTickResolution();
+    }
+
+    if (lastCircusCheckTick == 0) {
+        lastCircusCheckTick = nowTick;
+    }
+
+    u64 fiveSeconds = circusTickResolution * 5;
+
+    if (nowTick - lastCircusCheckTick >= fiveSeconds) {
+        lastCircusCheckTick = nowTick;
+        lastCircusRoll = rand() % 30;
+
+        if (lastCircusRoll == 0) {
+            sfx::office::playCircusOrgan(5);
+        }
+    }
+
+    static u64 lastCamScareTick = 0;
+    if (lastCamScareTick == 0) lastCamScareTick = nowTick;
+    if (nowTick - lastCamScareTick >= 50000ULL) {
+        lastCamScareTick = nowTick;
+        sprite::UI::office::camScareRoll = rand() % 30 + 1;
+    }
+
+    static bool scareWasActive = false;
+    if (camera::isUsing){
+        const bool scareNow = save::whichNight >= 4 &&
+            ((camera::whichCamera == 4 && sprite::UI::office::bonniePosition == 5) ||
+             (camera::whichCamera == 7 && sprite::UI::office::chicaPosition == 5)) &&
+            sprite::UI::office::camScareRoll >= 25;
+        if (scareNow != scareWasActive){
+            scareWasActive = scareNow;
+            animatronic::setReload();
+        }
+    } else {
+        scareWasActive = false;
+    }
+
+	knockTick();
+
+    if (!camera::isUsing || camera::closing) {
+        office::render::renderOffice();
+		office::render::renderFan();
+		office::render::renderPlush();
+		office::render::renderGoldenFreddy();
+        office::main::moveOffice();
+        office::lights::lights();
+        office::buttons::setButtonFrame();
+        office::render::renderButtons();
+        office::render::renderDoors();
+    }
+	office::render::animateFan();
+
+    camera::render::renderCamFlip();
+    if (camera::isUsing && animatronic::reloaded && sprite::UI::office::loaded &&
+        animatronic::foxy::position != 3 && animatronic::foxy::position != 4) {
+        camera::render::renderCamera();
+    }
+
+    animatronic::runAiLoop();
+    animatronic::forceAnimatronicAiReset();
+
+	camera::n_static::renderStatic();
+    camera::n_static::animateStatic();
+
+	camera::n_static2::render();
+	camera::n_static2::animate();
+
+    camera::render::renderUi();
+	camera::buttonBlink::update();
+
+    power::render::renderPowerLeft();
+    power::update::drainConstant();
+    power::update::checkDrain();
+
+	call::updateMuteButtonTimer();
+
+	office::hallucination::update();
+    office::hallucination::render();
+
+    timegame::render::renderTime();
+    timegame::update::updateTime();
+
+    if (office::closingLeft) {
+        office::doors::closeLeft();
+    } else if (office::openingLeft) {
+        office::doors::openLeft();
+    }
+
+    if (office::closingRight) {
+        office::doors::closeRight();
+    } else if (office::openingRight) {
+        office::doors::openRight();
+    }
+
+    if (camera::opening) {
+        camera::animation::openCams();
+    } else if (camera::closing) {
+        camera::animation::closeCams();
+    }
+
+	if (camera::isUsing) {
+		camera::pan::update();
+		camera::flicker2a::update();
+		camera::recording::update();
+	}
+	camera::interference::update();
+
+	if (call::muteButtonVisible) {
+        drawSpriteAlphaScaled(0, 0, 147, 31, sprite::UI::office::muteCall, 20, 15, 0, 0.5f);
+    }
+
+    if (!camera::isUsing) {
+        switch (ctrlData.Buttons) {
+            case PSP_CTRL_LEFT:
+                office::dir = office::Direction::Right;
+                break;
+            case PSP_CTRL_RIGHT:
+                office::dir = office::Direction::Left;
+                break;
+            default:
+                office::dir = office::Direction::None;
+                break;
+        }
+
+        office::buttonState = (ctrlData.Buttons & PSP_CTRL_CROSS) ? office::ButtonState::Down : office::ButtonState::Up;
+
+        if (ctrlData.Buttons & PSP_CTRL_CROSS) {
+            if (office::lightButtonState == office::ButtonState::Up) {
+                office::lights::click();
+            }
+            office::lightButtonState = office::ButtonState::Held;
+        } else {
+            office::lightButtonState = office::ButtonState::Up;
+        }
+
+        if (ctrlData.Buttons & PSP_CTRL_CIRCLE) {
+            if (office::doorButtonState == office::ButtonState::Up) {
+                office::doors::doors();
+            }
+            office::doorButtonState = office::ButtonState::Held;
+        } else {
+            office::doorButtonState = office::ButtonState::Up;
+        }
+    }
+
+    if (ctrlData.Buttons & PSP_CTRL_SQUARE) {
+        if (!call::stopped && call::muteButtonVisible) {
+            call::unloadPhoneCalls();
+        }
+    }
+
+    switch (ctrlData.Buttons) {
+        case PSP_CTRL_TRIANGLE:
+            if (camera::buttonState == office::ButtonState::Up) {
+                camera::animation::camera();
+            }
+            camera::buttonState = office::ButtonState::Held;
+            break;
+
+        case PSP_CTRL_UP:
+            if (camera::buttonState == office::ButtonState::Up) {
+                camera::system::up();
+            }
+            camera::buttonState = office::ButtonState::Held;
+            break;
+
+        case PSP_CTRL_DOWN:
+            if (camera::buttonState == office::ButtonState::Up) {
+                camera::system::down();
+            }
+            camera::buttonState = office::ButtonState::Held;
+            break;
+
+        case PSP_CTRL_LEFT:
+            if (camera::buttonState == office::ButtonState::Up) {
+                camera::system::left();
+            }
+            camera::buttonState = office::ButtonState::Held;
+            break;
+
+        case PSP_CTRL_RIGHT:
+            if (camera::buttonState == office::ButtonState::Up) {
+                camera::system::right();
+            }
+            camera::buttonState = office::ButtonState::Held;
+            break;
+
+        default:
+            camera::buttonState = office::ButtonState::Up;
+            break;
+    }
+
+	if (!camera::isUsing && office::easterEgg::inHonkZone) {
+		if (ctrlData.Buttons & PSP_CTRL_CROSS) {
+			sfx::office::playHonk();
+		}
+	}
+
+    reseted = false;
+}
+
+void handleCustomNightState(SceCtrlData ctrlData) {
+    customnight::render::renderHeads();
+    customnight::render::renderReticle();
+    customnight::render::renderInstructions();
+    customnight::render::renderTitle();
+    customnight::render::renderNames();
+    customnight::render::renderArrows();
+    customnight::render::renderText();
+    customnight::render::renderLevels();
+    customnight::render::renderActions();
+    customnight::render::renderGoldenFreddy();
+
+    customnight::reticle::updatePosition();
+
+    if (cursorMoveTime <= 0) {
+        switch (ctrlData.Buttons) {
+            case PSP_CTRL_RTRIGGER:
+                customnight::reticle::moveReticleRight();
+                cursorMoveTime = 10;
+                break;
+
+            case PSP_CTRL_LTRIGGER:
+                customnight::reticle::moveReticleLeft();
+                cursorMoveTime = 10;
+                break;
+
+            case PSP_CTRL_RIGHT:
+                customnight::edit::plus();
+                cursorMoveTime = 10;
+                break;
+
+            case PSP_CTRL_LEFT:
+                customnight::edit::minus();
+                cursorMoveTime = 10;
+                break;
+
+            case PSP_CTRL_CROSS:
+                customnight::actions::create();
+                cursorMoveTime = 10;
+                break;
+
+            case PSP_CTRL_CIRCLE:
+                customnight::actions::exit();
+                cursorMoveTime = 10;
+                break;
+
+            default:
+                break;
+        }
+    } else {
+        cursorMoveTime -= 1;
+    }
+
+    resetMain();
+}
+
+void handleSixAmState(){
+    sixam::render::renderSixAm();
+    sixam::animate::wait();
+    sixam::next::wait();
+
+    resetMain();
+}
+
+void handlePoweroutState(){
+    powerout::render::renderPowerout();
+    powerout::animate::animatePowerOut();
+
+    resetMain();
+}
+
+void handleJumpscareState(){
+    animatronic::finishPendingUnload();
+    jumpscare::render::renderJumpscare();
+    jumpscare::animate::animateJumpscare();
+    reseted = false;
+}
+
+void handleEndingState(){
+    ending::render::renderEnding();
+    ending::wait::waitForFrames();
+
+    resetMain();
+}
+
+void handleDeadState(){
+    if (!dead::showingGameOver) {
+		dead::n_static::renderStatic();
+		dead::n_static::animateStatic();
+	}
+	else if (dead::n_goldenEgg::triggered) {
+		dead::n_goldenEgg::render();
+	}
+	else {
+		dead::n_gameOver::render();
+	}
+
+    dead::wait::waitForFrames();
+
+    resetMain();
+}
+
+void handleState(SceCtrlData ctrlData){
+    if (state::isWarning){
+        handleWarningState();
+    }
+    else if (state::isMenu){
+        handleMenuState(ctrlData);
+    }
+    else if (state::isNewspaper){
+        handleNewspaperState();
+    }
+    else if (state::isNightinfo){
+        handleNightInfoState();
+    }
+	else if (state::isNightload){
+		handleNightloadState();
+	}
+    else if (state::isOffice){
+        handleOfficeState(ctrlData);
+    }
+    else if (state::isCustomNight){
+        handleCustomNightState(ctrlData);
+    }
+    else if (state::isSixAm){
+        handleSixAmState();
+    }
+    else if (state::isPowerOut){
+        handlePoweroutState();
+    }
+    else if (state::isJumpscare){
+        handleJumpscareState();
+    }
+    else if (state::isEnding){
+        handleEndingState();
+    }
+    else if (state::isDead){
+        handleDeadState();
+    }
+    else if (state::isRare){
+        handleRareState();
+    }
+}
+
+auto main() -> int {
+    SceCtrlData ctrlData;
+
+    initEngine();
+    initGame();
+
+    while(true){
+        sceCtrlReadBufferPositive(&ctrlData, 1);
+
+        guMemoryUsed = 0;
+		sceGuStart(GU_DIRECT, DisplayList);
+
+        sceGuClearColor(0x000000);
+        sceGuClear(GU_COLOR_BUFFER_BIT);
+
+        handleState(ctrlData);
+
+		sceGuFinish();
+		sceGuSync(0, 0);
+
+		sceGuSwapBuffers();
+
+		sceDisplayWaitVblankStart();
+    }
+}
