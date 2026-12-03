@@ -1,14 +1,22 @@
+<p align="center">
+  <img src="https://static.wikia.nocookie.net/freddy-fazbears-pizza/images/d/da/FNaF1.jpg/revision/latest?cb=20230410020858" width="500">
+</p>
+
 # FiveNightsatFreddys-PSP
+![C++20](https://img.shields.io/badge/C%2B%2B-20-blue)
+![Platform](https://img.shields.io/badge/Platform-PSP-003791)
+![Status](https://img.shields.io/badge/Type-Homebrew-purple)
+
 ~Welcome to your new summer job at Freddy Fazbear Pizza, where kids and parents alike come to entertainment and food as far as the eye can see!
 
 This repository contains a port of Five Nights at Freddy's to the Sony PlayStation®Portable™ (PSP).
 It runs on every PSP™ model - 1000 with 32MB of RAM, through 3000, GO and Street with 64MB of RAM!
 
 ## About the port
-FNaF is a game by Scott Cawthon, originally the port was created by BasDEV/FreDEV and is heavily rewritten and modified by me (CODINGBOT_STUDIO)!
+FNaF is a game by Scott Cawthon, originally the port was created by BasDEV/FreDEV and is heavily rewritten and modified by me, CODINGBOT_STUDIO!
 The gameplay, mechanics, content, graphics, and sound are the same as in the original FNaF on Steam version v 1.132!
 
-The port is not just a straight decompilation, the whole game was re-implemented from scratch in modern C++ and then **audited event-by-event against the original Clickteam Fusion 2.5 event sheet**. That means the AI timers, the per-night animatronic level tables, the camera priority rules, easter eggs, and much more... all of it follows the original logic, down to quirks like the AI stalls on cameras and the `Random(100000)` Golden Freddy spawn roll.
+The port is not just a straight decompilation, the whole game was re-implemented from scratch in modern C++ and then **audited event-by-event against the original Clickteam Fusion 2.5 event sheet**. That means the AI timers, the per-night animatronic level tables, the camera priority rules, easter eggs, and much more... all of it follows the original logic, down to quirks like the AI stalls on cameras and the Golden Freddy spawn roll.
 
 *"Audio does not go through any library"*
 A hand-written mixer (`source/mixer.cpp`) mixes up to 32 voices in software on its own thread, integer fixed-point resampling from 11025 Hz up to 44100 Hz, 8/16-bit mono/stereo sources, looping, pause and streaming, all from one packed archive. Short sounds live entirely in RAM; longer ambience and music **stream from disk in 8K-frame chunks**, so a full night of audio costs almost no memory. Samples are stored in a custom `FPK2` archive (see `tools/pack_audio.py`), a flat header + directory + raw PCM layout that loads in a single pass, no codec overhead at runtime.
@@ -31,7 +39,23 @@ Written in modern C++20, compiled with `-fno-exceptions` and `-fno-rtti` to keep
 *"A real state machine, not spaghetti"*
 Every screen — warning, menu, newspaper, night info, night load, office, custom night, 6AM, power out, jumpscare, game over, endings, is an explicit state in `state::Id` with its own handler. Transitions are deliberate function calls (`initNightinfo()`, `initOffice()`...), which keeps the whole flow readable and makes adding screens (like the pause menu or the rare-screen easter egg) trivial.
 
-## CONTROLS
+## Screenshots
+<table>
+  <tr>
+    <td><img src="https://codingbotdeveloper.weebly.com/uploads/1/4/5/0/145067415/menu-updated_orig.png" width="500"><td>
+    <td><img src="https://codingbotdeveloper.weebly.com/uploads/1/4/5/0/145067415/cheatmenuupdated_orig.png" width="500"><td>
+  </tr>
+  <tr>
+    <td><img src="https://codingbotdeveloper.weebly.com/uploads/1/4/5/0/145067415/costumnight_orig.png" width="500"><td>
+    <td><img src="https://codingbotdeveloper.weebly.com/uploads/1/4/5/0/145067415/paper0_orig.png" width="500"><td>
+  </tr>
+  <tr>
+    <td><img src="https://codingbotdeveloper.weebly.com/uploads/1/4/5/0/145067415/zrzut-ekranu-14_orig.png" width="500"><td>
+    <td><img src="https://codingbotdeveloper.weebly.com/uploads/1/4/5/0/145067415/officeplush_orig.png" width="500"><td>
+  </tr>
+</table>
+
+## Controls
 Close/Open Doors == Circle;
 Light == Cross;
 Open/Close Camera == Triangle;
@@ -39,7 +63,7 @@ Mute Call == Square;
 Pause Game == Select;
 
 ## Building
-Requires PSPDEV toolchain on PATH:
+Requires [PSPDEV](https://github.com/pspdev/pspdev/) PSP SDK on PATH:
     make clean && make
 Produces EBOOT.PBP.
  
@@ -47,7 +71,7 @@ Produces EBOOT.PBP.
 Copy folder to ms0:/PSP/GAME/ and launch from Game menu; or open EBOOT.PBP in PPSSPP.
  
 ## Credits
-Scott Cawthon (game), BasDEV/FreDEV (original port), CODINGBOT_STUDIO (mods),
+Scott Cawthon (original game), BasDEV/FreDEV (original port), CODINGBOT_STUDIO (modder),
 OSLib / PSPDEV authors, tools/pack_audio.py for the FPK2 packer.
 
 This is unofficial homebrew not associated with Scott Cawthon/Steel Wool Studios or Sony Group Corporation.
@@ -55,3 +79,6 @@ Run at your own risk! It comes with no warranty of any kind. I take no responsib
 including problems with your console, memory stick, save files, or any other data. This includes, but is not limited to, console malfunctions, 
 data loss, or the loss of warranty resulting from running homebrew software. Running unsigned software on your PlayStation®Portable is entirely at your own risk. 
 By choosing to do so, you accept full responsibility for any consequences that may arise.
+
+##
+https://github.com/BasHeemskerk/FNaF-1-PSP
