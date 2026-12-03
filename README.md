@@ -16,7 +16,7 @@ It runs on every PSP™ model - 1000 with 32MB of RAM, through 3000, GO and Stre
 FNaF is a game by Scott Cawthon, originally the port was created by BasDEV/FreDEV and is heavily rewritten and modified by me, CODINGBOT_STUDIO!
 The gameplay, mechanics, content, graphics, and sound are the same as in the original FNaF on Steam version v 1.132!
 
-The port is not just a straight decompilation, the whole game was re-implemented from scratch in modern C++ and then **audited event-by-event against the original Clickteam Fusion 2.5 event sheet**. That means the AI timers, the per-night animatronic level tables, the camera priority rules, easter eggs, and much more... all of it follows the original logic, down to quirks like the AI stalls on cameras and the Golden Freddy spawn roll.
+The port is not just a straight decompilation, this project is a heavily rewritten and substantially re-engineered continuation of that work, with a new C++20 implementation of the game's systems, and then **audited event-by-event against the original Clickteam Fusion 2.5 event sheet**. That means the AI timers, the per-night animatronic level tables, the camera priority rules, easter eggs, and much more... all of it follows the original logic, down to quirks like the AI stalls on cameras and the Golden Freddy spawn roll. The current implementation has been extensively reworked, including its audio engine, memory management, threading, rendering pipeline, state machine and gameplay logic.
 
 *"Audio does not go through any library"*
 A hand-written mixer (`source/mixer.cpp`) mixes up to 32 voices in software on its own thread, integer fixed-point resampling from 11025 Hz up to 44100 Hz, 8/16-bit mono/stereo sources, looping, pause and streaming, all from one packed archive. Short sounds live entirely in RAM; longer ambience and music **stream from disk in 8K-frame chunks**, so a full night of audio costs almost no memory. Samples are stored in a custom `FPK2` archive (see `tools/pack_audio.py`), a flat header + directory + raw PCM layout that loads in a single pass, no codec overhead at runtime.
@@ -71,7 +71,7 @@ Produces EBOOT.PBP.
 Copy folder to ms0:/PSP/GAME/ and launch from Game menu; or open EBOOT.PBP in PPSSPP.
  
 ## Credits
-Scott Cawthon (original game), BasDEV/FreDEV (original port), CODINGBOT_STUDIO (modder),
+Scott Cawthon (original Five Nights at Freddy's creator), BasDEV/FreDEV (original PSP port author), CODINGBOT_STUDIO (rewrite, re-engineering and ongoing development),
 OSLib / PSPDEV authors, tools/pack_audio.py for the FPK2 packer.
 
 This is unofficial homebrew not associated with Scott Cawthon/Steel Wool Studios or Sony Group Corporation.
