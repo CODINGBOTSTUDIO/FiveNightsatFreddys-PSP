@@ -13,9 +13,7 @@ namespace menu{
 		cheats::selected = 0;
 		plush::selected = 0;
 		for (int i = 0; i < 4; ++i) plush::chosen[i] = false;
-		save::mode1Unlocked = 1;
-		save::mode2Unlocked = 1;
-		save::starAmount = 3;
+		save::readData();
 
         image::menu::loadMenuBackground();
 		image::menu::loadStatic2();
@@ -300,9 +298,9 @@ namespace menu{
 						save::whichNight = 1;
 						save::clearData();
 
-						save::mode1Unlocked = 1;
-						save::mode2Unlocked = 1;
-						save::starAmount = 3;
+						save::mode1Unlocked = 0;
+						save::mode2Unlocked = 0;
+						save::starAmount = 0;
 					}
                     break;
                 case 1:

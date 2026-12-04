@@ -18,6 +18,7 @@ namespace animatronic{
     bool locked = false;
     bool unloaded = false;
     static bool pendingOfficeUnload = false;
+	static bool reloadRequested = false;
 
     static float sharedDirectionTimer = 0.0f;
     static int bonnieDirection = 1;
@@ -102,6 +103,7 @@ namespace animatronic{
 
         isMoving = false;
         reloaded = true;
+        reloadRequested = false;
         usingCams = false;
         leftClosed = false;
         rightClosed = false;
@@ -177,18 +179,17 @@ namespace animatronic{
     }
 
     int reloadCams(SceSize, void*){
-        switch (jumpscaring){
-            case false:
-                reloaded = false;
-                isMoving = true;
+        while (!jumpscaring){
+            reloadRequested = false;
+            reloaded = false;
+            isMoving = true;
 
-                sprite::UI::office::loadCams(camera::isUsing ? camera::whichCamera : -1);
+            sprite::UI::office::loadCams(camera::isUsing ? camera::whichCamera : -1);
 
-                reloaded = true;
-                isMoving = false;
-                break;
-            default:
-                break;
+            reloaded = true;
+            isMoving = false;
+
+            if (!reloadRequested) break;
         }
 
         return 0;
@@ -196,7 +197,7 @@ namespace animatronic{
 
     void setReload(){
         if (jumpscaring || office::blackout::active) return;
-		if (!reloaded) return;
+		if (!reloaded){ reloadRequested = true; return; }
 
 		if (ThreadIdR > 0) {
 			sceKernelDeleteThread(ThreadIdR);

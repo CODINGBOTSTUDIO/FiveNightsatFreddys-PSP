@@ -357,10 +357,10 @@ namespace sfx{
 
         void playFreddyMove(int laughPercent, int stepsPercent){
 			static const int pickFull[] = {0, 1, 2};
-			static const int pickLow[]  = {0, 3};
+			static const int pickLow[]  = {0};
 			const bool lowMem = mixerIsLowMem();
 			const int* pick = lowMem ? pickLow : pickFull;
-			const int n = lowMem ? 2 : 3;
+			const int n = lowMem ? 1 : 3;
 
 			Snd* l = laugh[pick[rand() % n]];
 			if (l && !sndPlaying(l)){

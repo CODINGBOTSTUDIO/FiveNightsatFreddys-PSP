@@ -389,9 +389,9 @@ void handleMenuState(SceCtrlData ctrlData){
                         menu::menuCursor::initNewspaper();
                         save::whichNight = 1;
                         save::clearData();
-                        save::mode1Unlocked = 1;
-                        save::mode2Unlocked = 1;
-                        save::starAmount = 3;
+                        save::mode1Unlocked = 0;
+                        save::mode2Unlocked = 0;
+                        save::starAmount = 0;
                     } else {
                         menu::menuCursor::warningMode = false;
                     }
@@ -572,7 +572,7 @@ void handleOfficeState(SceCtrlData ctrlData) {
 			office::render::renderDoors();
 		}
 		camera::render::renderCamFlip();
-		if (camera::isUsing && animatronic::reloaded && sprite::UI::office::loaded &&
+		if (camera::isUsing && sprite::UI::office::loaded &&
 			animatronic::foxy::position != 3 && animatronic::foxy::position != 4){
 			camera::render::renderCamera();
 		}
@@ -690,7 +690,7 @@ void handleOfficeState(SceCtrlData ctrlData) {
 	office::render::animateFan();
 
     camera::render::renderCamFlip();
-    if (camera::isUsing && animatronic::reloaded && sprite::UI::office::loaded &&
+    if (camera::isUsing && sprite::UI::office::loaded &&
         animatronic::foxy::position != 3 && animatronic::foxy::position != 4) {
         camera::render::renderCamera();
     }

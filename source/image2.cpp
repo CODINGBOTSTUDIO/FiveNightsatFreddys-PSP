@@ -736,6 +736,10 @@ namespace sprite{
                 "romfs/gfx/office/camera/main/cam7-r"
 			};
 			static const size_t camPreloadCount = sizeof(camPreloadPaths) / sizeof(camPreloadPaths[0]);
+			static const size_t camPreloadMainStart = 41;
+			static bool camBaseOnly = false;
+			static bool camsOwned[11] = {};
+			static bool camsRightOwned[11] = {};
 
 			static Image* camCacheGet(const std::string& path){
 				auto it = camCache.find(path);
@@ -748,6 +752,40 @@ namespace sprite{
 			static void camCacheClear(){
 				for (auto& kv : camCache) freeImage(kv.second);
 				camCache.clear();
+			}
+
+			void setCamCacheMode(bool baseOnly){
+				camBaseOnly = baseOnly;
+				camPreloadIndex = baseOnly ? camPreloadMainStart : 0;
+			}
+
+			static bool useCacheForPath(const std::string& path){
+				return !camBaseOnly || path.find("/animatronic/") == std::string::npos;
+			}
+
+			static void camSlotSet(int i, bool right, const std::string& path){
+				Image** slot = right ? &camsRight[i] : &cams[i];
+				bool* owned = right ? &camsRightOwned[i] : &camsOwned[i];
+				std::string* cur = right ? &camRightPath[i] : &camPath[i];
+
+				if (*cur == path && *slot != nullptr) return;
+
+				Image* img = nullptr;
+				bool own = false;
+				if (useCacheForPath(path)){
+					img = camCacheGet(path);
+				} else {
+					img = loadPng5650((path + ".png").c_str());
+					own = true;
+				}
+
+				Image* old = *slot;
+				bool oldOwned = *owned;
+				*slot = img;
+				*owned = own;
+				*cur = path;
+
+				if (oldOwned && old) freeImage(old);
 			}
 
 			bool preloadCamsStep(int maxImages){
@@ -785,10 +823,14 @@ namespace sprite{
 					? (rightPath.empty() ? path + "-r" : rightPath)
 					: std::string();
 
-				camPath[i] = path;
-				camRightPath[i] = rp;
-				cams[i] = camCacheGet(path);
-				camsRight[i] = rightNeeded ? camCacheGet(rp) : nullptr;
+				camSlotSet(i, false, path);
+				if (rightNeeded) {
+					camSlotSet(i, true, rp);
+				} else {
+					camsRight[i] = nullptr;
+					camsRightOwned[i] = false;
+					camRightPath[i].clear();
+				}
 			}
 
             void loadCams(int viewCam) {
@@ -921,8 +963,12 @@ namespace sprite{
             void unloadCams(){
 				if (!loaded) return;
 				for (int i = 0; i < 11; i++) {
+					if (camsOwned[i] && cams[i]) freeImage(cams[i]);
+					if (camsRightOwned[i] && camsRight[i]) freeImage(camsRight[i]);
 					cams[i] = nullptr;
 					camsRight[i] = nullptr;
+					camsOwned[i] = false;
+					camsRightOwned[i] = false;
 					camPath[i].clear();
 					camRightPath[i].clear();
 				}

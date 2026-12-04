@@ -46,6 +46,8 @@ namespace office{
     int rightDoorFrame = 0;
 
     void loadOfficeResources(){
+        sprite::UI::office::setCamCacheMode(mixerIsLowMem());
+
         officeImage::loadOffice1Sprites();
         officeImage::loadOffice2Sprites();
         officeImage::loadFanSprites();
