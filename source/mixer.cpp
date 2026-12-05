@@ -61,6 +61,7 @@ SceUID        g_sema = -1;
 SceUID        g_thid = -1;
 int           g_hw   = -1;
 volatile int  g_quit = 0;
+volatile int  g_muted = 0;
 
 inline void lock()   { if (g_sema >= 0) sceKernelWaitSema(g_sema, 1, 0); }
 inline void unlock() { if (g_sema >= 0) sceKernelSignalSema(g_sema, 1); }
@@ -173,9 +174,11 @@ int mixerThread(SceSize, void*) {
         memset(mix, 0, sizeof(mix));
 
         lock();
-        for (int i = 0; i < MAX_ACTIVE; ++i) {
-            Snd* s = g_act[i];
-            if (s && !s->paused) mixVoice(s, mix, BLOCK);
+        if (!g_muted) {
+            for (int i = 0; i < MAX_ACTIVE; ++i) {
+                Snd* s = g_act[i];
+                if (s && !s->paused) mixVoice(s, mix, BLOCK);
+            }
         }
         unlock();
 
@@ -360,6 +363,7 @@ void sndStopAll() {
 
 void sndStop(Snd* s)  { if (!s) return; lock(); deactivate(s); unlock(); }
 void sndPause(Snd* s, int p) { if (!s) return; lock(); if (s->active) s->paused = p != 0; unlock(); }
+void sndSetMuted(int muted) { lock(); g_muted = muted ? 1 : 0; unlock(); }
 void sndSetLoop(Snd* s, int l) { if (s) s->loop = l != 0; }
 void sndSetVolume(Snd* s, int percent) {
     if (!s) return;

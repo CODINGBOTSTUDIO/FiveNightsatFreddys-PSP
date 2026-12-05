@@ -557,6 +557,7 @@ void handleOfficeState(SceCtrlData ctrlData) {
 	if (ctrlData.Buttons & PSP_CTRL_START){
 		if (pauseDebounce == 0){
 			pauseActive = !pauseActive;
+			sndSetMuted(pauseActive);
 			pauseDebounce = 10;
 		}
 	}
@@ -599,10 +600,12 @@ void handleOfficeState(SceCtrlData ctrlData) {
 		if (pauseDebounce == 0){
 			if (ctrlData.Buttons & PSP_CTRL_CROSS){
 				pauseActive = false;
+				sndSetMuted(false);
 				pauseDebounce = 10;
 			}
 			else if (ctrlData.Buttons & PSP_CTRL_SQUARE){
 				pauseActive = false;
+				sndSetMuted(false);
 				pauseDebounce = 10;
 
 				office::unloadOfficeResources();
