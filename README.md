@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://static.wikia.nocookie.net/freddy-fazbears-pizza/images/d/da/FNaF1.jpg/revision/latest?cb=20230410020858" width="500">
+  <img src="https://m.gjcdn.net/game-thumbnail/500/1125958-cywqz5r8-v4.webp" width="500">
 </p>
 
 # FiveNightsatFreddys-PSP
