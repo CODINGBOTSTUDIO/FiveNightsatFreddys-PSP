@@ -651,6 +651,48 @@ namespace sprite{
                 }
             }
 
+            Image *foxyRun[14] = {};
+            bool foxyRunLoaded = false;
+            int foxyRunFrame = -1;
+            bool foxyRunWanted = false;
+
+            void loadFoxyRun(){
+                if (foxyRunLoaded) return;
+				static const char* foxyRunPaths[] = {
+					"romfs/gfx/office/camera/animatronic/cam2a/foxyrun/0.png",
+					"romfs/gfx/office/camera/animatronic/cam2a/foxyrun/1.png",
+					"romfs/gfx/office/camera/animatronic/cam2a/foxyrun/2.png",
+					"romfs/gfx/office/camera/animatronic/cam2a/foxyrun/3.png",
+					"romfs/gfx/office/camera/animatronic/cam2a/foxyrun/4.png",
+					"romfs/gfx/office/camera/animatronic/cam2a/foxyrun/5.png",
+					"romfs/gfx/office/camera/animatronic/cam2a/foxyrun/6.png",
+					"romfs/gfx/office/camera/animatronic/cam2a/foxyrun/7.png",
+					"romfs/gfx/office/camera/animatronic/cam2a/foxyrun/8.png",
+					"romfs/gfx/office/camera/animatronic/cam2a/foxyrun/9.png",
+					"romfs/gfx/office/camera/animatronic/cam2a/foxyrun/10.png",
+					"romfs/gfx/office/camera/animatronic/cam2a/foxyrun/11.png",
+					"romfs/gfx/office/camera/animatronic/cam2a/foxyrun/12.png",
+					"romfs/gfx/office/camera/animatronic/cam2a/foxyrun/13.png"
+				};
+				for (int i = 0; i < 14; i++) {
+					foxyRun[i] = loadPng5650(foxyRunPaths[i]);
+					if (!foxyRun[i]) {
+						LOG("WARNING: failed to load %s\n", foxyRunPaths[i]);
+					}
+				}
+				foxyRunLoaded = true;
+            }
+
+            void unloadFoxyRun(){
+                for (int i = 0; i < 14; i++) {
+                    freeImage(foxyRun[i]);
+                    foxyRun[i] = nullptr;
+                }
+				foxyRunLoaded = false;
+				foxyRunFrame = -1;
+				foxyRunWanted = false;
+            }
+
             Image *cams[11];
             Image *camsRight[11];
 			Image *cam2aFlicker = nullptr;
@@ -835,6 +877,8 @@ namespace sprite{
 
             void loadCams(int viewCam) {
 				(void)viewCam;
+
+				if (foxyRunWanted && !foxyRunLoaded) loadFoxyRun();
 
                 auto getPath = [](const std::string& basePath, const std::string& suffix) -> std::string {
                     return "romfs/gfx/office/camera/" + basePath + suffix;
@@ -1118,6 +1162,8 @@ namespace sprite{
 					freeImage(camButtonsSelected[i]);
 					camButtonsSelected[i] = nullptr;
 				}
+
+				unloadFoxyRun();
             }
         }
 

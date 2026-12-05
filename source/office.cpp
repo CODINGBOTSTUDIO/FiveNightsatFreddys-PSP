@@ -243,7 +243,6 @@ namespace office{
 		}
     }
 
-
 	namespace lights {
 		static bool bonnieScared = false;
 		static bool chicaScared  = false;
@@ -305,7 +304,7 @@ namespace office{
 
             if (rightEdge){
 				if (closingLeft == false && leftClosed == false){
-					if (animatronic::bonnie::inOffice && !animatronic::usingCams){
+					if (animatronic::bonnie::inOffice){
 						sfx::office::playError();
 					}
 					else{
@@ -322,7 +321,7 @@ namespace office{
 			}
 			else if (leftEdge){
 				if (closingRight == false && rightClosed == false){
-					if (animatronic::chika::inOffice && !animatronic::usingCams){
+					if (animatronic::chika::inOffice){
 						sfx::office::playError();
 					}
 					else{

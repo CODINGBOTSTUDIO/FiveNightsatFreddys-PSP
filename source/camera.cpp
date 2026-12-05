@@ -152,6 +152,14 @@ namespace camera{
 				return;
 			}
 
+			if (whichCamera == 3 && sprite::UI::office::foxyRunFrame >= 0){
+				Image* fr = sprite::UI::office::foxyRun[sprite::UI::office::foxyRunFrame];
+				if (fr){
+					drawSpriteAlpha(0, 0, 480, 272, fr, 0, 0, 0);
+					return;
+				}
+			}
+
 			Image* left  = sprite::UI::office::cams[whichCamera];
 			Image* right = sprite::UI::office::camsRight[whichCamera];
 

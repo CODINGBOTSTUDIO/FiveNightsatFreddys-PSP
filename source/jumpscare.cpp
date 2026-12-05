@@ -1,4 +1,5 @@
 #include "included/jumpscare.hpp"
+#include "included/office.hpp"
 
 namespace jumpscare{
     int whichFrame = 0;
@@ -88,6 +89,7 @@ namespace jumpscare{
         void initDeathScreen(){
             state::isJumpscare = false;
             sprite::n_jumpscare::unloadJumpscare();
+            office::unloadOfficeResources();
             sfx::jumpscare::unloadJumpscareSound();
             sfx::jumpscare::loadDeadSound();
             sfx::jumpscare::playDeadSound();

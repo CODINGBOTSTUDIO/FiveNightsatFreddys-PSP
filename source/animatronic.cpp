@@ -341,8 +341,6 @@ namespace animatronic{
         while (!reloaded) {
 			sceKernelDelayThread(10000);
 		}
-
-        office::unloadOfficeResources();
     }
 
     void initJumpscare(){
@@ -537,10 +535,6 @@ namespace animatronic{
 		bool inOffice = false;
 		static u64 lastPresenceTick = 0;
 
-		static void officeAttackTick() {
-			triggerJumpscare();
-		}
-
 		void resetDirectionState() {
 			sharedDirectionTimer = 0.0f;
 			bonnieDirection = 1;
@@ -576,7 +570,6 @@ namespace animatronic{
 		void wait() {
 			if (inOffice) {
 				officePresenceTick(lastPresenceTick);
-				if (!usingCams && !office::blackout::active) officeAttackTick();
 			}
 
 			delay -= deltaTime;
@@ -676,10 +669,6 @@ namespace animatronic{
 		bool inOffice = false;
 		static u64 lastPresenceTick = 0;
 
-		static void officeAttackTick() {
-			triggerJumpscare();
-		}
-
 		void resetDirectionState() {
 			sharedDirectionTimer = 0.0f;
 			bonnieDirection = 1;
@@ -725,7 +714,6 @@ namespace animatronic{
 		void wait() {
 			if (inOffice) {
 				officePresenceTick(lastPresenceTick);
-				if (!usingCams && !office::blackout::active) officeAttackTick();
 			}
 
 			delay -= deltaTime;
@@ -841,6 +829,8 @@ namespace animatronic{
 			running = false;
 			atDoor = false;
 			delay = 5.01f;
+			sprite::UI::office::foxyRunFrame = -1;
+			sprite::UI::office::foxyRunWanted = false;
 		}
 
 		void incrementDifficulty() { totalLevel += 1; }
@@ -855,6 +845,9 @@ namespace animatronic{
 			running = true;
 			stageTimer = 0.0f;
 			position = 4;
+			const bool wantRun = !mixerIsLowMem();
+			sprite::UI::office::foxyRunWanted = wantRun;
+			sprite::UI::office::foxyRunFrame = wantRun ? 0 : -1;
 			reloadPosition();
 			sfx::office::playRun();
 		}
@@ -864,6 +857,9 @@ namespace animatronic{
 			running = false;
 			atDoor = true;
 			position = 4;
+			sprite::UI::office::foxyRunWanted = false;
+			sprite::UI::office::foxyRunFrame = -1;
+			sprite::UI::office::unloadFoxyRun();
 			reloadPosition();
 		}
 
@@ -924,12 +920,22 @@ namespace animatronic{
 
 			if (running) {
 				stageTimer += deltaTime;
+				if (sprite::UI::office::foxyRunWanted) {
+					int f = (int)(stageTimer * 15.0f);
+					sprite::UI::office::foxyRunFrame = f > 13 ? 13 : f;
+				}
 				if (stageTimer >= 100.0f / 60.0f && powerOn) becomeAttacker();
 				return;
 			}
 
 			if (position >= 3) {
 				stageTimer += deltaTime;
+				// preload klatek biegu z wyprzedzeniem — w wątku reloadCams,
+				// nie na głównym (inaczej dekodowanie 14 PNG-ów zamraża UI)
+				if (!mixerIsLowMem() && !sprite::UI::office::foxyRunLoaded && !sprite::UI::office::foxyRunWanted){
+					sprite::UI::office::foxyRunWanted = true;
+					setReload();
+				}
 				if (usingCams && camera::whichCamera == 3) startRun();
 				else if (stageTimer >= 1500.0f / 60.0f && powerOn) becomeAttacker();
 				return;
