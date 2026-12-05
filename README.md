@@ -50,8 +50,12 @@ Every screen — warning, menu, newspaper, night info, night load, office, custo
     <td><img src="https://codingbotdeveloper.weebly.com/uploads/1/4/5/0/145067415/paper0_orig.png" width="500"></td>
   </tr>
   <tr>
-    <td><img src="https://codingbotdeveloper.weebly.com/uploads/1/4/5/0/145067415/officeplush_orig.png" width="500"></td>
+    <td><img src="https://codingbotdeveloper.weebly.com/uploads/1/4/5/0/145067415/office1_orig.png" width="500"></td>
     <td><img src="https://codingbotdeveloper.weebly.com/uploads/1/4/5/0/145067415/camera_orig.png" width="500"></td>
+  </tr>
+  <tr>
+    <td><img src="https://codingbotdeveloper.weebly.com/uploads/1/4/5/0/145067415/officeplush_orig.png" width="500"></td>
+    <td><img src="https://codingbotdeveloper.weebly.com/uploads/1/4/5/0/145067415/image_orig.png" width="500"></td>
   </tr>
 </table>
 
