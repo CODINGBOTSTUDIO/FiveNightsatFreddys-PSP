@@ -7,7 +7,7 @@
 ![Platform](https://img.shields.io/badge/Platform-PSP-003791)
 ![Status](https://img.shields.io/badge/Type-Homebrew-purple)
 
-~Welcome to your new summer job at Freddy Fazbear Pizza, where kids and parents alike come to entertainment and food as far as the eye can see!
+~Welcome to your new summer job at Freddy Fazbear's Pizza, where kids and parents alike come for entertainment and food as far as the eye can see!
 
 This repository contains a port of Five Nights at Freddy's to the Sony PlayStation®Portable™ (PSP).
 It runs on every PSP™ model - 1000 with 32MB of RAM, through 3000, GO and Street with 64MB of RAM!
