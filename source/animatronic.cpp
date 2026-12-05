@@ -78,7 +78,7 @@ namespace animatronic{
         chika::position = 0;
         foxy::position = 0;
         sprite::UI::office::bonnieCam1bClose = false;
-        sprite::UI::office::chicaD1           = false;
+        sprite::UI::office::chicaD1 = false;
 
 		lastFrameTick = 0;
 		forcedDownLast = 0;
@@ -93,7 +93,7 @@ namespace animatronic{
 		foxy::resetState();
 		goldenFreddy::resetState();
 		bonnie::delay = 4.97f;  bonnie::inOtherRoom = false;
-		chika::delay  = 4.98f;  chika::inOtherRoom  = false;
+		chika::delay  = 4.98f;  chika::inOtherRoom = false;
 		bonnie::resetDirectionState();
 		chika::resetDirectionState();
 
@@ -930,8 +930,6 @@ namespace animatronic{
 
 			if (position >= 3) {
 				stageTimer += deltaTime;
-				// preload klatek biegu z wyprzedzeniem — w wątku reloadCams,
-				// nie na głównym (inaczej dekodowanie 14 PNG-ów zamraża UI)
 				if (!mixerIsLowMem() && !sprite::UI::office::foxyRunLoaded && !sprite::UI::office::foxyRunWanted){
 					sprite::UI::office::foxyRunWanted = true;
 					setReload();
