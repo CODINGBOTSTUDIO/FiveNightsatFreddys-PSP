@@ -1,5 +1,5 @@
 TARGET = Freddy
-OBJS = source/main.o 				\
+OBJS = source/main.o 			\
 source/image.o 					\
 source/graphics.o 				\
 source/vram.o					\
@@ -14,10 +14,10 @@ source/newspaper.o				\
 source/nightinfo.o				\
 source/nightload.o				\
 source/office.o					\
-source/customnight.o				\
+source/customnight.o			\
 source/power.o					\
 source/camera.o					\
-source/animatronic.o				\
+source/animatronic.o			\
 source/time.o					\
 source/sixam.o					\
 source/dead.o					\

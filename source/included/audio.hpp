@@ -25,7 +25,7 @@ namespace ambience{
         void playAmbience();
         void unloadAmbience();
 		void powerDown();
-		void setEerieVolume(int percent);
+		void setEarieVolume(int percent);
 
         void loadFanSound();
         void playFanSound();

@@ -16,7 +16,7 @@
 #define CH_HALLUCINATION	7
 #define CH_AMBIENCE    		8
 #define CH_AMBIENCE2   		9
-#define CH_EERIE      		10
+#define CH_EARIE      		10
 
 static Snd* loadWav(const char* path, bool stream = false, bool loop = false){ return sndLoad(path, stream, loop); }
 static void playOn(Snd* s, int ch){ sndPlay(s, ch); }
@@ -68,14 +68,14 @@ namespace ambience{
     namespace office{
 		static Snd* coldPresc = nullptr;
 		static Snd* ambience2 = nullptr;
-		static Snd* eerie = nullptr;
+		static Snd* earie = nullptr;
 		static Snd* fan = nullptr;
 
         void loadAmbience(){
 			if (coldPresc) return;
 			coldPresc = loadWav("romfs/ambience/office/coldPresc.wav", true, true);
-			ambience2  = loadWav("romfs/ambience/office/ambience2.wav", true, true);
-			eerie      = loadWav("romfs/ambience/office/eerie.wav", true, true);
+			ambience2 = loadWav("romfs/ambience/office/ambience2.wav", true, true);
+			earie     = loadWav("romfs/ambience/office/earie.wav", true, true);
 		}
         void playAmbience(){
 			if (coldPresc){
@@ -83,21 +83,21 @@ namespace ambience{
 				setVolumePercent(coldPresc, 50);
 				playOn(coldPresc, CH_AMBIENCE);
 			}
-			if (eerie){
-				sndSetLoop(eerie, 1);
-				setVolumePercent(eerie, 0);
-				playOn(eerie, CH_EERIE);
+			if (earie){
+				sndSetLoop(earie, 1);
+				setVolumePercent(earie, 0);
+				playOn(earie, CH_EARIE);
 			}
         }
         void unloadAmbience(){
 			freeSound(coldPresc);
 			freeSound(ambience2);
-			freeSound(eerie);
+			freeSound(earie);
         }
 
 		void powerDown(){
 			if (coldPresc) sndStop(coldPresc);
-			if (eerie)     sndStop(eerie);
+			if (earie)     sndStop(earie);
 			if (ambience2){
 				sndSetLoop(ambience2, 1);
 				setVolumePercent(ambience2, 50);
@@ -105,8 +105,8 @@ namespace ambience{
 			}
 		}
 
-		void setEerieVolume(int percent){
-			if (eerie) setVolumePercent(eerie, percent);
+		void setEarieVolume(int percent){
+			if (earie) setVolumePercent(earie, percent);
 		}
 
         void loadFanSound(){
@@ -270,9 +270,9 @@ namespace sfx{
 				{&laugh[2],    "romfs/sfx/office/laugh3.wav",      false, false},
 				{&laugh[3],    "romfs/sfx/office/laugh4.wav",      false, false},
 				{&freddySteps, "romfs/sfx/office/freddysteps.wav", false, false},
-				{&garble[0],  "romfs/sfx/office/garble1.wav",     false, false},
-				{&garble[1],  "romfs/sfx/office/garble2.wav",     false, false},
-				{&garble[2],  "romfs/sfx/office/garble3.wav",     false, false},
+				{&garble[0],  "romfs/sfx/office/garble1.wav",      false, false},
+				{&garble[1],  "romfs/sfx/office/garble2.wav",      false, false},
+				{&garble[2],  "romfs/sfx/office/garble3.wav",      false, false},
 				{&walk,        "romfs/sfx/office/walk.wav",        false, false},
 				{&kitchen,     "romfs/sfx/office/kitchen.wav",     false, true},
 				{&kitchenMusic,"romfs/music/ending/music.wav",     true,  true},

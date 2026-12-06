@@ -630,7 +630,7 @@ void handleOfficeState(SceCtrlData ctrlData) {
 		else if (bZone || cZone)                vol = fOxy ? 50 : 30;
 		else                                    vol = fOxy ? 30 : 0;
 
-		ambience::office::setEerieVolume(vol);
+		ambience::office::setEarieVolume(vol);
 	}
 
 	u64 nowTick;
