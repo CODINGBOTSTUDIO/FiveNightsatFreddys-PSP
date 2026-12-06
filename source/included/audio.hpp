@@ -77,7 +77,6 @@ namespace sfx{
         void playWalk();
 		void playSteps(int percent);
 		void stopWalk();
-        void playKitchen();
 		void playKitchenHit(int percent);
 		void setKitchenVolume(int percent);
 		void stopKitchen();

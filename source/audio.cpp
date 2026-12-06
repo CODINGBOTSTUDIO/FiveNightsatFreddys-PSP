@@ -238,7 +238,7 @@ namespace sfx{
 		static Snd* switchCam = nullptr;
 		static Snd* freddySteps = nullptr;
 		static Snd* walk = nullptr;
-		static Snd* kitchen = nullptr;
+		static Snd* kitchenHit[4] = {nullptr, nullptr, nullptr, nullptr};
 		static Snd* kitchenMusic = nullptr;
 		static Snd* run = nullptr;
 		static Snd* knock = nullptr;
@@ -274,7 +274,10 @@ namespace sfx{
 				{&garble[1],  "romfs/sfx/office/garble2.wav",      false, false},
 				{&garble[2],  "romfs/sfx/office/garble3.wav",      false, false},
 				{&walk,        "romfs/sfx/office/walk.wav",        false, false},
-				{&kitchen,     "romfs/sfx/office/kitchen.wav",     false, true},
+				{&kitchenHit[0], "romfs/sfx/office/kitchen1.wav",  false, false},
+				{&kitchenHit[1], "romfs/sfx/office/kitchen2.wav",  false, false},
+				{&kitchenHit[2], "romfs/sfx/office/kitchen3.wav",  false, false},
+				{&kitchenHit[3], "romfs/sfx/office/kitchen4.wav",  false, false},
 				{&kitchenMusic,"romfs/music/ending/music.wav",     true,  true},
 				{&run,         "romfs/sfx/office/run.wav",         false, false},
 				{&knock,       "romfs/sfx/office/knock.wav",       false, false},
@@ -297,7 +300,8 @@ namespace sfx{
 				if (*d.snd) continue;
 				if (lowMem && (d.snd == &laugh[1] || d.snd == &laugh[2] ||
 				               d.snd == &garble[1] || d.snd == &garble[2] ||
-				               d.snd == &breath[1] || d.snd == &breath[2]))
+				               d.snd == &breath[1] || d.snd == &breath[2] ||
+				               d.snd == &kitchenHit[1] || d.snd == &kitchenHit[2] || d.snd == &kitchenHit[3]))
 					continue;
 				*d.snd = loadWav(d.path, d.stream, d.loop);
 			}
@@ -313,7 +317,7 @@ namespace sfx{
 			if (kitchenMusic) sndStop(kitchenMusic);
 		}
         void unloadSfx(){
-            Snd** all[] = {&buzz,&door,&scare,&switchCam,&laugh[0],&laugh[1],&laugh[2],&laugh[3],&freddySteps,&garble[0],&garble[1],&garble[2],&walk,&kitchen,&kitchenMusic,&run,&knock,&knock2,&circusOrgan,&pirateSong,&powerout,&error,&honk,&robotVoice,&breath[0],&breath[1],&breath[2],&camera[0],&camera[1]};
+            Snd** all[] = {&buzz,&door,&scare,&switchCam,&laugh[0],&laugh[1],&laugh[2],&laugh[3],&freddySteps,&garble[0],&garble[1],&garble[2],&walk,&kitchenHit[0],&kitchenHit[1],&kitchenHit[2],&kitchenHit[3],&kitchenMusic,&run,&knock,&knock2,&circusOrgan,&pirateSong,&powerout,&error,&honk,&robotVoice,&breath[0],&breath[1],&breath[2],&camera[0],&camera[1]};
 			for (Snd** p : all) freeSound(*p);
 
 			whisperOwns = false;
@@ -389,33 +393,25 @@ namespace sfx{
 			if (!walk) return;
 			sndStop(walk);
 		}
-        void playKitchen(){
-			if (!kitchen) return;
-			sndSetLoop(kitchen, 1);
-			sndPlay(kitchen, CH_KITCHEN);
-        }
 		void setKitchenVolume(int percent){
-			if (!kitchen) return;
-			if (percent <= 0){
-				if (sndPlaying(kitchen)) sndStop(kitchen);
-				return;
-			}
-			setVolumePercent(kitchen, percent);
-			if (!sndPlaying(kitchen)){
-				sndSetLoop(kitchen, 1);
-				playOn(kitchen, CH_KITCHEN);
-			}
+			for (int i = 0; i < 4; i++)
+				if (kitchenHit[i]) setVolumePercent(kitchenHit[i], percent);
 		}
 		void stopKitchen(){
-			if (!kitchen) return;
-			sndSetLoop(kitchen, 0);
-			sndStop(kitchen);
+			for (int i = 0; i < 4; i++)
+				if (kitchenHit[i] && sndPlaying(kitchenHit[i])) sndStop(kitchenHit[i]);
 		}
 		void playKitchenHit(int percent){
-			if (!kitchen) return;
-			sndSetLoop(kitchen, 0);
-			setVolumePercent(kitchen, percent);
-			playOn(kitchen, CH_KITCHEN);
+			static const int pick[5] = {0, 1, 2, 2, 3};
+			int d = rand() % 10;
+			if (d >= 5) return;
+			int i = mixerIsLowMem() ? 0 : pick[d];
+			Snd* s = kitchenHit[i];
+			if (!s) s = kitchenHit[0];
+			if (!s) return;
+			setVolumePercent(s, percent);
+			sndSetLoop(s, 0);
+			playOn(s, CH_KITCHEN);
 		}
 		void playKitchenMusic(){
 			if (!kitchenMusic) return;

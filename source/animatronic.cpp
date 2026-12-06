@@ -245,7 +245,13 @@ namespace animatronic{
 
 	static u64 kitchenClatterLast = 0;
 	static void kitchenClatterTick() {
-		if (((int)chika::position != 9) || office::blackout::active) return;
+		if (((int)chika::position != 9) || office::blackout::active) {
+			sfx::office::stopKitchen();
+			return;
+		}
+
+		const int vol = !usingCams ? 10 : (camera::whichCamera == 9 ? 75 : 20);
+		sfx::office::setKitchenVolume(vol);
 
 		u64 now;
 		sceRtcGetCurrentTick(&now);
@@ -253,9 +259,6 @@ namespace animatronic{
 		if (now - kitchenClatterLast < 4000000ULL) return;
 		kitchenClatterLast = now;
 
-		if (rand() % 10 >= 5) return;
-
-		const int vol = !usingCams ? 10 : (camera::whichCamera == 9 ? 75 : 20);
 		sfx::office::playKitchenHit(vol);
 	}
 
