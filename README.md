@@ -73,9 +73,11 @@ Produces EBOOT.PBP.
 ## Installing
 Copy folder to ms0:/PSP/GAME/ and launch from Game menu; or open EBOOT.PBP in PPSSPP.
  
-## Credits
+## Credits and Special Thanks
 Scott Cawthon (original Five Nights at Freddy's creator), BasDEV/FreDEV (original PSP port author), CODINGBOT_STUDIO (rewrite, re-engineering and ongoing development),
 OSLib / PSPDEV authors, tools/pack_audio.py for the FPK2 packer.
+
+!PSP Game Tester (MaxFury-939)!
 
 This is unofficial homebrew not associated with Scott Cawthon/Steel Wool Studios or Sony Group Corporation.
 Run at your own risk! It comes with no warranty of any kind. I take no responsibility for any damage or issues that may occur while using this software, 
