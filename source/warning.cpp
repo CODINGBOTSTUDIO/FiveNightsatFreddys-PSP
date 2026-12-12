@@ -30,7 +30,7 @@ namespace warning{
                 if (alpha < 0) alpha = 0;
                 if (alpha > 255) alpha = 255;
 
-                drawSpriteFade(0, 0, 480, 272, image::warning::warning, 0, 0, alpha);
+                drawSpriteFadeScaled(0, 0, 465, 124, image::warning::warning, 130, 96, alpha, 0.5f);
             }
         }
     }

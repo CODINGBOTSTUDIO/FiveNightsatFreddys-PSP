@@ -13,7 +13,6 @@
 #define NAME_LEN       48
 
 namespace {
-
 struct DiskHeader { char magic[4]; uint32_t count, dataStart, reserved; };
 struct Entry { char name[NAME_LEN]; uint32_t offset, frames, rate, channels; };
 static_assert(sizeof(DiskHeader) == 16 && sizeof(Entry) == 64, "layout");
@@ -55,7 +54,6 @@ struct Snd {
 };
 
 namespace {
-
 Snd*          g_act[MAX_ACTIVE];
 SceUID        g_sema = -1;
 SceUID        g_thid = -1;
@@ -378,19 +376,35 @@ static bool g_lowMem = false;
 bool mixerIsLowMem() { return g_lowMem; }
 
 static void detectLowMem() {
-    enum { MAX_BLOCKS = 64 };
-    void* blocks[MAX_BLOCKS];
-    int n = 0;
-    while (n < MAX_BLOCKS) {
-        void* p = malloc(1024 * 1024);
-        if (!p) break;
-        blocks[n++] = p;
-    }
-    for (int i = 0; i < n; i++) free(blocks[i]);
+    enum { MAX_MB = 64, THRESHOLD_MB = 32 };
 
-    int stillFreeMB = (int)(sceKernelTotalFreeMemSize() / (1024u * 1024u));
-    g_lowMem = (n + stillFreeMB) < 32;
-    printf("audio: malloc %d MB + poza sterta %d MB -> %s\n", n, stillFreeMB, g_lowMem ? "tryb 32 MB (audio_fat.bin)" : "tryb 64 MB (audio.bin)");
+    void* head = nullptr;
+    int n = 0;
+
+    while (n < MAX_MB) {
+        void** p = (void**)malloc(1024 * 1024);
+        if (!p) break;
+        *p = head;
+        head = p;
+        ++n;
+    }
+
+    while (head) {
+        void* next = *(void**)head;
+        free(head);
+        head = next;
+    }
+
+#ifdef FORCE_LOWMEM
+    g_lowMem = true;
+#elif defined(FORCE_HIMEM)
+    g_lowMem = false;
+#else
+    g_lowMem = (n < THRESHOLD_MB);
+#endif
+
+    printf("audio: dostepne bloki %d MB -> %s\n", n,
+           g_lowMem ? "tryb 32 MB (audio_fat.bin)" : "tryb 64 MB (audio.bin)");
 }
 
 bool mixerInitAuto() {

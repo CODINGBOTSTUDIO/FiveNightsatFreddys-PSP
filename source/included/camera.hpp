@@ -38,8 +38,12 @@ namespace camera{
         void update();
 		void resetBlink();
     }
-
 	namespace buttonBlink{
+        extern bool showSelected;
+        void update();
+        void reset();
+    }
+	namespace iconBlink{
         extern bool showSelected;
         void update();
         void reset();

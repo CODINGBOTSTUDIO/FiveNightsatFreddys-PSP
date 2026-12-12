@@ -15,16 +15,16 @@ namespace timegame{
     namespace render{
         void renderTime(){
             if (gtime == 0){
-                drawSpriteAlphaScaled(0, 0, 12, 16, text::global::nightNumbersPixel[gtime + 1], 408, 15, 0, 0.8f);
-                drawSpriteAlphaScaled(0, 0, 12, 16, text::global::nightNumbersPixel[gtime + 2], 419, 15, 0, 0.8f);
+                drawSpriteAlphaScaled(0, 0, 12, 16, text::global::nightNumbersPixel[gtime + 1], 408, 13, 0, 0.8f);
+                drawSpriteAlphaScaled(0, 0, 12, 16, text::global::nightNumbersPixel[gtime + 2], 419, 13, 0, 0.8f);
             }
             else{
-                drawSpriteAlphaScaled(0, 0, 12, 16, text::global::nightNumbersPixel[gtime], 419, 15, 0, 0.8f);
+                drawSpriteAlphaScaled(0, 0, 12, 16, text::global::nightNumbersPixel[gtime], 419, 13, 0, 0.8f);
             }
-            drawSpriteAlphaScaled(0, 0, 42, 26, sprite::UI::office::AM, 437, 15, 0, 0.5f);
+            drawSpriteAlphaScaled(0, 0, 42, 26, sprite::UI::office::AM, 437, 13, 0, 0.5f);
 
-            drawSpriteAlphaScaled(0, 0, 63, 14, sprite::UI::office::Night, 414, 37, 0, 0.5f);
-            drawSpriteAlphaScaled(0, 0, 12, 16, text::global::nightNumbersPixel[save::whichNight], 449, 36, 0, 0.5f);
+            drawSpriteAlphaScaled(0, 0, 63, 14, sprite::UI::office::Night, 414, 33, 0, 0.5f);
+            drawSpriteAlphaScaled(0, 0, 12, 16, text::global::nightNumbersPixel[save::whichNight], 449, 32, 0, 0.5f);
         }
     }
     namespace update{

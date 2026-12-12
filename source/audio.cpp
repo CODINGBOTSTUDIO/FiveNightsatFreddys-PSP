@@ -136,9 +136,9 @@ namespace call {
 
     bool muteButtonVisible = false;
     static u64 phoneCallStartTick = 0;
-    static const u64 MUTE_BUTTON_DELAY_MICROS = 20000000ULL;
-	static const u64 MUTE_BUTTON_WINDOW_MICROS = 20000000ULL;
-	static bool muteWindowClosed = false;
+    static bool userMuted = false;
+    static const u64 MUTE_BUTTON_HIDE_MICROS = 40000000ULL;
+    static const u64 MUTE_BUTTON_REAPPEAR_MICROS = 60000000ULL;
 
     void loadPhoneCalls() {
         int nightIndex = save::whichNight - 1;
@@ -155,6 +155,7 @@ namespace call {
 
             if (phoneCallStartTick == 0) {
                 sceRtcGetCurrentTick(&phoneCallStartTick);
+                userMuted = false;
             }
         }
     }
@@ -182,19 +183,26 @@ namespace call {
 		sceRtcGetCurrentTick(&now);
 		u64 elapsed = now - phoneCallStartTick;
 
-		if (elapsed >= MUTE_BUTTON_DELAY_MICROS + MUTE_BUTTON_WINDOW_MICROS){
+		if (userMuted){
 			muteButtonVisible = false;
-			muteWindowClosed = true;
 		}
-		else if (elapsed >= MUTE_BUTTON_DELAY_MICROS && !muteWindowClosed){
+		else if (elapsed < MUTE_BUTTON_HIDE_MICROS || elapsed >= MUTE_BUTTON_REAPPEAR_MICROS){
 			muteButtonVisible = true;
+		}
+		else{
+			muteButtonVisible = false;
 		}
 	}
 	void resetMuteTimer(){
 		phoneCallStartTick = 0;
 		muteButtonVisible = false;
-		muteWindowClosed = false;
+		userMuted = false;
 		stopped = false;
+	}
+	void pressMute(){
+		userMuted = true;
+		muteButtonVisible = false;
+		unloadPhoneCalls();
 	}
 }
 

@@ -44,6 +44,7 @@ namespace call{
 	extern bool muteButtonVisible;
     void updateMuteButtonTimer();
 	void resetMuteTimer();
+	void pressMute();
 }
 
 namespace sfx{

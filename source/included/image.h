@@ -69,6 +69,8 @@ void resetVRam();
 void reportVRam();
 extern int swizzleToVRam;
 extern unsigned int imageGen;
+extern int imageRamAlloc;
+extern int availableVRam;
 void swizzleFast(Image *source);
 void saveImagePng(const char* filename, Color* data, int width, int height, int lineSize, int saveAlpha);
 void saveImageTarga(const char* filename, Color* data, int width, int height, int lineSize, int saveAlpha);

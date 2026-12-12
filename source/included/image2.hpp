@@ -69,7 +69,6 @@ namespace image{
 
     namespace n_newspaper{
         extern Image *newspaper;
-        extern bool loaded;
 
         void loadNewsPaper();
         void unloadNewsPaper();
@@ -129,8 +128,8 @@ namespace sprite{
         void loadButtons();
         void unloadButtons();
 
-        extern Image *doorLeft[7];
-        extern Image *doorRight[7];
+        extern Image *doorLeft[14];
+        extern Image *doorRight[14];
 
         void loadDoors();
         void unloadDoors();
@@ -143,7 +142,7 @@ namespace sprite{
 
     namespace UI{
         namespace office{
-            extern Image *powerBar[5];
+            extern Image *powerBar[4];
             extern Image *usageFrame;
             extern Image *powerLeft;
 
@@ -161,7 +160,7 @@ namespace sprite{
             void loadMuteCall();
             void unloadMuteCall();
 
-            extern Image *camFlip[5];
+            extern Image *camFlip[11];
 
             void loadCamFlip();
             void unloadCamFlip();
@@ -183,6 +182,7 @@ namespace sprite{
             extern Image *camBorder;
             extern Image *recording;
             extern Image *camMap;
+            extern Image *camMap2;
             extern Image *mapIcons;
             extern Image *pause;
             extern Image *pauseContinue;

@@ -31,6 +31,10 @@ namespace office{
 
 	int clickCooldown = 0;
 
+	static const u64 DOOR_SLIDE_MICROS = 533333ULL;
+	static u64 leftDoorAnimStart = 0;
+	static u64 rightDoorAnimStart = 0;
+
 	namespace plush{
 		float posX[4] = {252.0f, 228.0f, 350.0f, 298.0f};
 		float posY[4] = {125.0f, 172.0f, 172.0f, 172.0f};
@@ -38,9 +42,6 @@ namespace office{
 
     int leftButtonFrame = 0;
     int rightButtonFrame = 0;
-
-    float leftDoorAnimTime = 1.0f;
-	float rightDoorAnimTime = 1.0f;
 
     int leftDoorFrame = 0;
     int rightDoorFrame = 0;
@@ -123,11 +124,9 @@ namespace office{
         leftButtonFrame = 0;
         rightButtonFrame = 0;
 
-        leftDoorAnimTime = 1.0f;
-		rightDoorAnimTime = 1.0f;
-
         leftDoorFrame = 0;
         rightDoorFrame = 0;
+        leftDoorAnimStart = rightDoorAnimStart = 0;
 
 		easterEgg::reset();
 		hallucination::reset();
@@ -196,8 +195,8 @@ namespace office{
             drawSpriteAlpha(0, 0, 124, 272, officeImage::office2Sprites[wichOfficeFrame], xPos[1], 0, 0);
         }
         void renderButtons(){
-            drawSpriteAlpha(0, 0, 50, 90, sprite::office::buttonsLeft[leftButtonFrame], xPos[2]-5, 105, 0);
-            drawSpriteAlpha(0, 0, 50, 90, sprite::office::buttonsRight[rightButtonFrame], xPos[3]+5, 100, 0);
+            drawSpriteAlpha(0, 0, 33, 90, sprite::office::buttonsLeft[leftButtonFrame], xPos[2]+10, 105, 0);
+            drawSpriteAlpha(0, 0, 33, 90, sprite::office::buttonsRight[rightButtonFrame], xPos[3]+15, 100, 0);
         }
         void renderDoors(){
             drawSpriteAlpha(0, 0, 84, 272, sprite::office::doorLeft[leftDoorFrame], xPos[4], 0, 0);
@@ -302,6 +301,9 @@ namespace office{
         void doors(){
             if (clickCooldown > 0) return;
 
+			u64 now;
+			sceRtcGetCurrentTick(&now);
+
             if (rightEdge){
 				if (closingLeft == false && leftClosed == false){
 					if (animatronic::bonnie::inOffice){
@@ -309,12 +311,14 @@ namespace office{
 					}
 					else{
 						closingLeft = true;
+						leftDoorAnimStart = now;
 						clickCooldown = 10;
 						sfx::office::playDoor();
 					}
 				}
 				else if (openingLeft == false && leftClosed == true){
 					openingLeft = true;
+					leftDoorAnimStart = now;
 					clickCooldown = 10;
 					sfx::office::playDoor();
 				}
@@ -326,85 +330,74 @@ namespace office{
 					}
 					else{
 						closingRight = true;
+						rightDoorAnimStart = now;
 						clickCooldown = 10;
 						sfx::office::playDoor();
 					}
 				}
 				else if (openingRight == false && rightClosed == true){
 					openingRight = true;
+					rightDoorAnimStart = now;
 					clickCooldown = 10;
 					sfx::office::playDoor();
 				}
 			}
         }
 
+        static int doorSteps(){    return mixerIsLowMem() ? 6 : 13; }
+        static int doorFrameStep(){ return mixerIsLowMem() ? 2 : 1; }
+        static int doorLastFrame(){ return mixerIsLowMem() ? 12 : 13; }
+
+        static u64 doorProgress(u64 start){
+            u64 now;
+            sceRtcGetCurrentTick(&now);
+            u64 elapsed = now - start;
+            u64 p = (elapsed * (u64)doorSteps()) / DOOR_SLIDE_MICROS;
+            u64 max = (u64)doorSteps();
+            return p > max ? max : p;
+        }
+
         void closeLeft(){
-            if (leftDoorAnimTime  <= 0){
-                if (leftDoorFrame < 6){
-                    leftDoorFrame += 1;
-                    leftDoorAnimTime  = 1;
-                }
-                else{
-                    closingLeft = false;
-                    leftClosed = true;
-                    animatronic::leftClosed = true;
-                }
-            }
-            else{
-                leftDoorAnimTime  -= 1;
+            u64 p = doorProgress(leftDoorAnimStart);
+            leftDoorFrame = (int)(p * (u64)doorFrameStep());
+            if (p >= (u64)doorSteps()){
+                closingLeft = false;
+                leftClosed = true;
+                animatronic::leftClosed = true;
             }
         }
         void openLeft(){
-            if (leftDoorAnimTime  <= 0){
-                if (leftDoorFrame > 0){
-                    leftDoorFrame -= 1;
-                    leftDoorAnimTime  = 1;
-                }
-                else{
-                    openingLeft = false;
-                    leftClosed = false;
-                    animatronic::leftClosed = false;
-                }
-            }
-            else{
-                leftDoorAnimTime  -= 1;
+            u64 p = doorProgress(leftDoorAnimStart);
+            leftDoorFrame = doorLastFrame() - (int)(p * (u64)doorFrameStep());
+            if (leftDoorFrame < 0) leftDoorFrame = 0;
+            if (p >= (u64)doorSteps()){
+                openingLeft = false;
+                leftClosed = false;
+                animatronic::leftClosed = false;
             }
         }
 
         void closeRight(){
-            if (rightDoorAnimTime  <= 0){
-                if (rightDoorFrame < 6){
-                    rightDoorFrame += 1;
-                    rightDoorAnimTime  = 1;
-                }
-                else{
-                    closingRight = false;
-                    rightClosed = true;
-                    animatronic::rightClosed = true;
+            u64 p = doorProgress(rightDoorAnimStart);
+            rightDoorFrame = (int)(p * (u64)doorFrameStep());
+            if (p >= (u64)doorSteps()){
+                closingRight = false;
+                rightClosed = true;
+                animatronic::rightClosed = true;
 
-					if (animatronic::freddy::inOffice) {
-						animatronic::freddy::blockAttack();
-					}
-                }
-            }
-            else{
-                rightDoorAnimTime  -= 1;
+				if (animatronic::freddy::inOffice) {
+					animatronic::freddy::blockAttack();
+				}
             }
         }
         void openRight(){
-            if (rightDoorAnimTime  <= 0){
-                if (rightDoorFrame > 0){
-                    rightDoorFrame -= 1;
-                    rightDoorAnimTime  = 1;
-                }
-                else{
-                    openingRight = false;
-                    rightClosed = false;
-                    animatronic::rightClosed = false;
-                }
-            }
-            else{
-                rightDoorAnimTime -= 1;
+            u64 p = doorProgress(rightDoorAnimStart);
+            rightDoorFrame = doorLastFrame() - (int)(p * (u64)doorFrameStep());
+            if (rightDoorFrame < 0) rightDoorFrame = 0;
+            if (p >= (u64)doorSteps()){
+                openingRight = false;
+                rightClosed = false;
+                animatronic::rightClosed = false;
             }
         }
     }
@@ -470,8 +463,8 @@ namespace office{
 			if (!call::stopped) call::unloadPhoneCalls();
 
 			closingLeft = closingRight = false;
-			if (leftClosed  || leftDoorFrame  > 0){ openingLeft  = true; }
-			if (rightClosed || rightDoorFrame > 0){ openingRight = true; }
+			if (leftClosed  || leftDoorFrame  > 0){ openingLeft  = true; leftDoorAnimStart  = now; }
+			if (rightClosed || rightDoorFrame > 0){ openingRight = true; rightDoorAnimStart = now; }
 			if (openingLeft || openingRight) sfx::office::playDoor();
 
 			image::n_noPower::loadNoPower();

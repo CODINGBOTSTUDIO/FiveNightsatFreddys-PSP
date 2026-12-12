@@ -50,13 +50,13 @@ namespace power{
         void renderPowerLeft(){
             drawSpriteAlphaScaled(0, 0, 72, 14, sprite::UI::office::usageFrame, 20, 251, 0, 0.6f);
 			drawSpriteAlpha(0, 0, 35, 12, sprite::UI::office::powerBar[usage > 3 ? 3 : usage], 68, 249, 0);
-			drawSpriteAlphaScaled(0, 0, 137, 14, sprite::UI::office::powerLeft, 20, 235, 0, 0.6f);
+			drawSpriteAlphaScaled(0, 0, 137, 14, sprite::UI::office::powerLeft, 20, 238, 0, 0.6f);
 
 			if (tenths > 0)
-				drawSpriteAlphaScaled(0, 0, 12, 16, text::global::nightNumbersPixel[tenths], 108, 230, 0, 0.8f);
+				drawSpriteAlphaScaled(0, 0, 12, 16, text::global::nightNumbersPixel[tenths], 108, 232, 0, 0.8f);
 
-			drawSpriteAlphaScaled(0, 0, 12, 16, text::global::nightNumbersPixel[ones], 119, 230, 0, 0.8f);
-			drawSpriteAlphaScaled(0, 0, 16, 16, text::global::symbols, 129, 233, 0, 0.7f);
+			drawSpriteAlphaScaled(0, 0, 12, 16, text::global::nightNumbersPixel[ones], 119, 232, 0, 0.8f);
+			drawSpriteAlphaScaled(0, 0, 16, 16, text::global::symbols, 129, 235, 0, 0.7f);
 		}
 	}
 

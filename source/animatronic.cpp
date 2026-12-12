@@ -178,7 +178,10 @@ namespace animatronic{
         }
     }
 
+    static volatile bool reloadThreadAlive = false;
+
     int reloadCams(SceSize, void*){
+        reloadThreadAlive = true;
         while (!jumpscaring){
             reloadRequested = false;
             reloaded = false;
@@ -192,6 +195,7 @@ namespace animatronic{
             if (!reloadRequested) break;
         }
 
+        reloadThreadAlive = false;
         return 0;
     }
 
@@ -200,11 +204,19 @@ namespace animatronic{
 		if (!reloaded){ reloadRequested = true; return; }
 
 		if (ThreadIdR > 0) {
+			if (reloadThreadAlive) {
+				reloadRequested = true;
+				return;
+			}
 			sceKernelDeleteThread(ThreadIdR);
+			ThreadIdR = -1;
 		}
 
 		ThreadIdR = sceKernelCreateThread("load_thread", reloadCams, 0x30, 0xFA0, 0, NULL);
-		sceKernelStartThread(ThreadIdR, 0, NULL);
+		if (ThreadIdR < 0 || sceKernelStartThread(ThreadIdR, 0, NULL) < 0){
+			ThreadIdR = -1;
+			reloadCams(0, nullptr);
+		}
 	}
 
 	static void forcedDownTick() {

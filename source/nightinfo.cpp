@@ -91,9 +91,7 @@ namespace nightinfo{
 			if (nightObjectsLoaded == false && isLoading == false){
 				isLoading = true;
 
-				if (image::n_newspaper::loaded == true){
-					image::n_newspaper::unloadNewsPaper();
-				}
+				image::n_newspaper::unloadNewsPaper();
 
 				image::global::n_static2::loadStatic2();
 				n_static2::begin();

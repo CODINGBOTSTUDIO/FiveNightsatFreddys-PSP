@@ -21,9 +21,13 @@
 #include "included/ending.hpp"
 #include "included/jumpscare.hpp"
 #include "included/powerout.hpp"
+#include "included/image.h"
+#include "included/graphics.h"
 
 #include <cstdlib>
 #include <cstddef>
+#include <cstdio>
+#include <cstring>
 #include <psprtc.h>
 
 using namespace std;
@@ -32,14 +36,63 @@ constexpr int BUF_WIDTH = 512;
 constexpr int SCR_WIDTH = 480;
 constexpr int SCR_HEIGHT = 272;
 
-PSP_MODULE_INFO("FNaF 1 PSP v1.1", 0, 1, 0);
+PSP_MODULE_INFO("FNaF 1 PSP v1.10", 0, 1, 0);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
 PSP_HEAP_SIZE_KB(-1024);
 
-unsigned int __attribute__((aligned(16))) DisplayList[65536];
+unsigned int __attribute__((aligned(16))) DisplayList[16384];
 
 static size_t guMemoryUsed = 0;
-static const size_t GU_MEMORY_LIMIT = 512 * 1024;
+static const size_t GU_MEMORY_LIMIT = 32 * 1024;
+
+// ---- debug ----
+static bool guDebugOn = true;
+static int dbgSelectPrev = 0;
+static Image* dbgFont = nullptr;
+
+static const char dbgChars[] = "0123456789%KVFRM ";
+static const unsigned char dbgGlyphs[17][5] = {
+	{0b111,0b101,0b101,0b101,0b111}, // 0
+	{0b010,0b110,0b010,0b010,0b111}, // 1
+	{0b111,0b001,0b111,0b100,0b111}, // 2
+	{0b111,0b001,0b111,0b001,0b111}, // 3
+	{0b101,0b101,0b111,0b001,0b001}, // 4
+	{0b111,0b100,0b111,0b001,0b111}, // 5
+	{0b111,0b100,0b111,0b101,0b111}, // 6
+	{0b111,0b001,0b010,0b010,0b010}, // 7
+	{0b111,0b101,0b111,0b101,0b111}, // 8
+	{0b111,0b101,0b111,0b001,0b111}, // 9
+	{0b101,0b001,0b010,0b100,0b101}, // %
+	{0b101,0b101,0b110,0b101,0b101}, // K
+	{0b101,0b101,0b101,0b101,0b010}, // V
+	{0b111,0b100,0b111,0b100,0b100}, // F
+	{0b110,0b101,0b110,0b101,0b101}, // R
+	{0b101,0b111,0b111,0b101,0b101}, // M
+	{0b000,0b000,0b000,0b000,0b000}  // space
+};
+
+static void initDebugFont(){
+	if (dbgFont) return;
+	dbgFont = newImage(17 * 4, 8);
+	if (!dbgFont) return;
+	for (int c = 0; c < 17; c++)
+		for (int y = 0; y < 5; y++)
+			for (int x = 0; x < 3; x++)
+				if (dbgGlyphs[c][y] & (1 << (2 - x)))
+					dbgFont->data[(1 + y) * dbgFont->textureWidth + c * 4 + x] = 0xFFFFFFFF;
+}
+
+static void drawDebugText(int x, int y, const char* s){
+	if (!dbgFont) return;
+	int cx = x;
+	for (const char* p = s; *p; p++){
+		const char* f = strchr(dbgChars, *p);
+		if (f){
+			drawSpriteAlphaScaled((int)(f - dbgChars) * 4, 1, 3, 5, dbgFont, cx, y, 255, 2.0f);
+		}
+		cx += 8;
+	}
+}
 
 extern "C" void* guGetMemoryChecked(size_t size)
 {
@@ -293,7 +346,7 @@ void handleMenuState(SceCtrlData ctrlData){
             }
         }
 
-        static const int plushX[4] = {25, 136, 247, 358}; // 20 + i*(96+15)
+        static const int plushX[4] = {25, 136, 247, 358};
         const int plushY = 20;
         for (int i = 0; i < 4; i++){
             drawSpriteAlphaScaled(0, i * 80, 192, 80, image::menu::plushIcons, plushX[i], plushY, 0, 0.5f);
@@ -707,6 +760,7 @@ void handleOfficeState(SceCtrlData ctrlData) {
 
     camera::render::renderUi();
 	camera::buttonBlink::update();
+	camera::iconBlink::update();
 
     power::render::renderPowerLeft();
     power::update::drainConstant();
@@ -785,7 +839,7 @@ void handleOfficeState(SceCtrlData ctrlData) {
 
     if (ctrlData.Buttons & PSP_CTRL_SQUARE) {
         if (!call::stopped && call::muteButtonVisible) {
-            call::unloadPhoneCalls();
+            call::pressMute();
         }
     }
 
@@ -1017,6 +1071,26 @@ auto main() -> int {
         sceGuClear(GU_COLOR_BUFFER_BIT);
 
         handleState(ctrlData);
+
+        int sel = (ctrlData.Buttons & PSP_CTRL_SELECT) ? 1 : 0;
+        if (sel && !dbgSelectPrev) guDebugOn = !guDebugOn;
+        dbgSelectPrev = sel;
+
+        if (guDebugOn){
+            initDebugFont();
+            int listBytes = sceGuCheckList();
+            char buf[32];
+            snprintf(buf, sizeof(buf), "%d%% %dK", listBytes * 100 / 65536, listBytes / 1024);
+            drawDebugText(6, 6, buf);
+            snprintf(buf, sizeof(buf), "V %dK", (int)(guMemoryUsed / 1024));
+            drawDebugText(6, 18, buf);
+            snprintf(buf, sizeof(buf), "F %dK", (int)(sceKernelTotalFreeMemSize() / 1024));
+            drawDebugText(6, 30, buf);
+            snprintf(buf, sizeof(buf), "R %dK", imageRamAlloc / 1024);
+            drawDebugText(6, 42, buf);
+            snprintf(buf, sizeof(buf), "M %dK", availableVRam / 1024);
+            drawDebugText(6, 54, buf);
+        }
 
 		sceGuFinish();
 		sceGuSync(0, 0);

@@ -177,7 +177,10 @@ namespace camera{
             if (!isUsing || closing) return;
 
 			drawSpriteAlpha(0, 0, 480, 272, sprite::UI::office::camBorder, 0, 0, 0);
-			drawSpriteAlpha(0, 0, 160, 160, sprite::UI::office::camMap, 310, 108, 0);
+			Image* camMapImg = sprite::UI::office::camMap2
+				? (iconBlink::showSelected ? sprite::UI::office::camMap : sprite::UI::office::camMap2)
+				: sprite::UI::office::camMap;
+			drawSpriteAlphaScaled(0, 0, 160, 160, camMapImg, 320, 118, 0, 0.95f);
 
 			if (camera::recording::visible)
 				drawSpriteAlpha(0, 0, 25, 25, sprite::UI::office::recording, 20, 20, 0);
@@ -186,20 +189,20 @@ namespace camera{
 				static const int camNameWidths[11]  = { 217, 239, 228, 192, 305, 284, 192, 305, 195, 151, 196 };
 				static const int camNameHeights[11] = {  26,  26,  24,  26,  26,  26,  26,  26,  26,  26,  26 };
 
-				drawSpriteAlphaScaled(0, 0, camNameWidths[whichCamera], camNameHeights[whichCamera], sprite::UI::office::camNames[whichCamera], 300, 95, 0, 0.4f);
+				drawSpriteAlphaScaled(0, 0, camNameWidths[whichCamera], camNameHeights[whichCamera], sprite::UI::office::camNames[whichCamera], 320, 111, 0, 0.4f);
 			}
 
 			static const struct { int x; int y; } buttonPositions[11] = {
-				{353, 113}, {346, 139}, {331, 169}, {352, 212},
-				{352, 232}, {318, 209}, {395, 212}, {395, 232},
-				{300, 145}, {435, 202}, {435, 150}
+				{358, 125}, {349, 146}, {338, 177}, {359, 222},
+				{359, 238}, {327, 213}, {399, 222}, {399, 238},
+				{312, 156}, {438, 207}, {437, 160}
 			};
 
 			for (int i = 0; i < 11; ++i) {
 				const bool selected = (i == whichCamera && buttonBlink::showSelected);
 				Image* img = selected ? sprite::UI::office::camButtonsSelected[whichButton]
 									  : sprite::UI::office::camButtons[i];
-				drawSpriteAlpha(0, 0, 26, 19, img, buttonPositions[i].x, buttonPositions[i].y, 0);
+				drawSpriteAlphaScaled(0, 0, 60, 40, img, buttonPositions[i].x, buttonPositions[i].y, 0, 0.4f);
 			}
 
 			if (menu::cheats::cheat3 && sprite::UI::office::mapIcons){
@@ -250,17 +253,17 @@ namespace camera{
 
 					int ix, iy;
 					if (count == 1){
-						ix = bx + 23;
-						if (ix + 24 > 480) ix = 480 - 24;
-						iy = by + 4;
+						ix = bx + 17;
+						if (ix + 18 > 480) ix = 480 - 18;
+						iy = by + 2;
 					} else if (count == 3){
-						ix = bx + 23;
-						if (ix + 24 > 480) ix = 480 - 24;
-						iy = by - 7 + slot * 10;
-					} else {
-						ix = bx + 23;
-						if (ix + 24 > 480) ix = 480 - 24;
+						ix = bx + 17;
+						if (ix + 18 > 480) ix = 480 - 18;
 						iy = by - 2 + slot * 10;
+					} else {
+						ix = bx + 17;
+						if (ix + 18 > 480) ix = 480 - 18;
+						iy = by - 3 + slot * 10;
 					}
 					drawSpriteAlphaScaled(0, i * 21, 47, 23, sprite::UI::office::mapIcons, ix, iy, 0, 0.5f);
 				}
@@ -298,6 +301,32 @@ namespace camera{
 		bool showSelected = true;
 		static u64 lastToggleTick = 0;
 		static const u64 BLINK_INTERVAL_MICROS = 500000ULL;
+
+		void update(){
+			u64 now;
+			sceRtcGetCurrentTick(&now);
+
+			if (lastToggleTick == 0){
+				lastToggleTick = now;
+				return;
+			}
+
+			if (now - lastToggleTick >= BLINK_INTERVAL_MICROS){
+				showSelected = !showSelected;
+				lastToggleTick = now;
+			}
+		}
+
+		void reset(){
+			showSelected = true;
+			lastToggleTick = 0;
+		}
+	}
+	
+	namespace iconBlink {
+		bool showSelected = true;
+		static u64 lastToggleTick = 0;
+		static const u64 BLINK_INTERVAL_MICROS = 1000000ULL;
 
 		void update(){
 			u64 now;
@@ -502,11 +531,14 @@ namespace camera{
         }
 
         void openCams(){
+            const int flipStep = mixerIsLowMem() ? 2 : 1;
+            const int flipWait = mixerIsLowMem() ? 2 : 1;
             if (waitFrames <= 0){
-                if (whichFrame < 4){
-                    whichFrame += 1;
+                if (whichFrame < 10){
+                    whichFrame += flipStep;
+                    if (whichFrame > 10) whichFrame = 10;
 
-                    waitFrames = 1;
+                    waitFrames = flipWait;
                 }
                 else{
                     opening = false;
@@ -522,6 +554,7 @@ namespace camera{
 					n_static2::trigger();
 					recording::resetBlink();
 					buttonBlink::reset();
+					iconBlink::reset();
                 }
             }
             else{
@@ -529,12 +562,15 @@ namespace camera{
             }
         }
         void closeCams(){
+            const int flipStep = mixerIsLowMem() ? 2 : 1;
+            const int flipWait = mixerIsLowMem() ? 2 : 1;
             if (delay <= 0){
                 if (waitFrames <= 0){
                     if (whichFrame > 0){
-                        whichFrame -= 1;
+                        whichFrame -= flipStep;
+                        if (whichFrame < 0) whichFrame = 0;
 
-                        waitFrames = 1;
+                        waitFrames = flipWait;
                     }
                     else{
                         closing = false;
