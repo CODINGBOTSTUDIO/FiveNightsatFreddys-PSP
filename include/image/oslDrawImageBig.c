@@ -7,8 +7,9 @@
 #define TEXSIZEY_LIMITF 512.0f
 
 void oslSetTexturePart(OSL_IMAGE *img, int x, int y) {
-	u8 *data = (u8*)img->data;
+	u8 *data = (u8 *)img->data;
 
+	// Adjust the texture offset when swizzling is enabled
 #ifdef PSP
 	int swizzleScaleFactor = oslImageIsSwizzled(img) ? 8 : 1;
 #else
@@ -19,14 +20,16 @@ void oslSetTexturePart(OSL_IMAGE *img, int x, int y) {
 
 	if (img->palette && osl_curPalette != img->palette) {
 		osl_curPalette = img->palette;
+		// Update the palette
 		sceGuClutMode(img->palette->pixelFormat, 0, 0xff, 0);
 		sceGuClutLoad((img->palette->nElements >> 3), img->palette->data);
 	}
 
-	data = (u8*)oslGetImagePixelAdr(img, x * swizzleScaleFactor, y);
+	data = (u8 *)oslGetImagePixelAdr(img, x * swizzleScaleFactor, y);
 
 	if (osl_curTexture != data) {
 		osl_curTexture = data;
+		// Update the texture
 		sceGuTexMode(img->pixelFormat, 0, 0, oslImageIsSwizzled(img));
 		sceGuTexImage(0, TEXSIZEX_LIMIT, TEXSIZEY_LIMIT, img->realSizeX, data);
 	}
@@ -46,11 +49,13 @@ void oslDrawImageBig(OSL_IMAGE *img) {
 	bool lastTexWrapU = osl_currentTexWrapU, lastTexWrapV = osl_currentTexWrapV;
 	int nDiff;
 
+	// Early return for small images
 	if (img->sizeX <= TEXSIZEX_LIMIT && img->sizeY <= TEXSIZEY_LIMIT) {
 		oslDrawImage(img);
 		return;
 	}
 
+	// Handle horizontal mirroring
 	if (offsetX0 > offsetX1) {
 		float tmp = offsetX0;
 		offsetX0 = offsetX1;
@@ -58,6 +63,7 @@ void oslDrawImageBig(OSL_IMAGE *img) {
 		flipH = 1;
 	}
 
+	// Handle vertical mirroring
 	if (offsetY0 > offsetY1) {
 		float tmp = offsetY0;
 		offsetY0 = offsetY1;
@@ -65,34 +71,44 @@ void oslDrawImageBig(OSL_IMAGE *img) {
 		flipV = 1;
 	}
 
+	// Avoid divisions by zero on degenerate stretches or empty texture regions
+	if (img->stretchX == 0 || img->stretchY == 0 || offsetX1 == offsetX0 || offsetY1 == offsetY0) {
+		return;
+	}
+
 	xVal = 0.0f;
 	angleRadians = (img->angle * 3.141592653f) / 180.0f;
 
-	xCoeff = uCoeff / ((float)(offsetX1 - offsetX0) / (float)img->stretchX);
-	yCoeff = vCoeff / ((float)(offsetY1 - offsetY0) / (float)img->stretchY);
+	// X and Y scaling coefficients
+	xCoeff = uCoeff / ((offsetX1 - offsetX0) / (float)img->stretchX);
+	yCoeff = vCoeff / ((offsetY1 - offsetY0) / (float)img->stretchY);
 
-	cX = (-img->centerX * img->stretchX) / (int)(offsetX1 - offsetX0);
-	cY = (-img->centerY * img->stretchY) / (int)(offsetY1 - offsetY0);
+	cX = (-img->centerX * img->stretchX) / (offsetX1 - offsetX0);
+	cY = (-img->centerY * img->stretchY) / (offsetY1 - offsetY0);
 
+	// Calculate initial vertical offset
 	nDiff = (int)offsetY0 >= 0 ? (int)offsetY0 % TEXSIZEY_LIMIT : TEXSIZEY_LIMIT + (int)offsetY0 % TEXSIZEY_LIMIT;
 	vStart = offsetY0 - nDiff;
 	vVal = offsetY0;
 
 	vLimit = (offsetY1 - vStart >= TEXSIZEY_LIMITF) ? vStart + TEXSIZEY_LIMITF : offsetY1;
 
+	// Adjust coefficients for flipping
 	if (flipV) {
 		cY += img->stretchY;
-		tmpY = cY - ((vLimit - vVal) * img->stretchY) / (int)(offsetY1 - offsetY0);
+		tmpY = cY - ((vLimit - vVal) * img->stretchY) / (offsetY1 - offsetY0);
 	} else {
-		tmpY = cY + ((vLimit - vVal) * img->stretchY) / (int)(offsetY1 - offsetY0);
+		tmpY = cY + ((vLimit - vVal) * img->stretchY) / (offsetY1 - offsetY0);
 	}
 
 	if (flipH) xCoeff = -xCoeff;
 	if (flipV) yCoeff = -yCoeff;
 
+	// Clamp the texture to its end
 	oslSetTextureWrap(OSL_TW_CLAMP, OSL_TW_CLAMP);
 
 	do {
+		// For each line
 		uVal = offsetX0;
 		xVal = cX;
 
@@ -113,7 +129,7 @@ void oslDrawImageBig(OSL_IMAGE *img) {
 
 			while (uVal < uLimit) {
 				if (bDrawn) {
-					vertices = (OSL_PRECISE_VERTEX*)sceGuGetMemory(4 * sizeof(OSL_PRECISE_VERTEX));
+					vertices = (OSL_PRECISE_VERTEX *)sceGuGetMemory(4 * sizeof(OSL_PRECISE_VERTEX));
 
 					vertices[0].u = uVal - uStart;
 					vertices[0].v = vVal - vStart;
@@ -153,6 +169,7 @@ void oslDrawImageBig(OSL_IMAGE *img) {
 				}
 			}
 
+			// Check if there are any pixels left to draw
 			if (uLimit < offsetX1) {
 				uLimit += TEXSIZEX_LIMITF;
 				uStart += TEXSIZEX_LIMIT;
@@ -167,6 +184,7 @@ void oslDrawImageBig(OSL_IMAGE *img) {
 
 		float oldVl = vLimit;
 
+		// Check if there are any lines left
 		if (vLimit < offsetY1) {
 			vLimit += TEXSIZEY_LIMITF;
 			vStart += TEXSIZEY_LIMIT;
@@ -178,11 +196,12 @@ void oslDrawImageBig(OSL_IMAGE *img) {
 			vLimit = offsetY1;
 		}
 
+		// Advance the coefficients
 		vVal += (tmpY - cY) * TEXSIZEY_LIMITF / yCoeff;
 		cY += (tmpY - cY);
 		tmpY += (vLimit - oldVl) * yCoeff / TEXSIZEY_LIMITF;
-
 	} while (1);
 
+	// Restore the texture wrapping
 	oslSetTextureWrap(lastTexWrapU, lastTexWrapV);
 }

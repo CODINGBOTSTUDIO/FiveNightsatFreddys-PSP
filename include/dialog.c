@@ -3,6 +3,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include <math.h>
+#include <errno.h>
 #include <psputility.h>
 
 #include "oslib.h"
@@ -16,8 +17,8 @@ void ConfigureDialog(pspUtilityMsgDialogParams *inDialog, size_t dialog_size) {
 	memset(inDialog, 0, dialog_size);
 
 	inDialog->base.size = dialog_size;
-	sceUtilityGetSystemParamInt(PSP_SYSTEMPARAM_ID_INT_LANGUAGE, &inDialog->base.language);
-	sceUtilityGetSystemParamInt(PSP_SYSTEMPARAM_ID_INT_UNKNOWN, &inDialog->base.buttonSwap);
+	sceUtilityGetSystemParamInt(PSP_SYSTEMPARAM_ID_INT_LANGUAGE, &inDialog->base.language); // Prompt language
+	sceUtilityGetSystemParamInt(PSP_SYSTEMPARAM_ID_INT_UNKNOWN, &inDialog->base.buttonSwap); // X/O button swap
 
 	inDialog->base.graphicsThread = 0x11;
 	inDialog->base.accessThread = 0x13;
@@ -25,8 +26,19 @@ void ConfigureDialog(pspUtilityMsgDialogParams *inDialog, size_t dialog_size) {
 	inDialog->base.soundThread = 0x10;
 }
 
+static int oslDialogIsBusy(void) {
+	return oslGetDialogStatus() > PSP_UTILITY_DIALOG_NONE ||
+	       sceUtilityMsgDialogGetStatus() > PSP_UTILITY_DIALOG_NONE ||
+	       sceUtilityNetconfGetStatus() > PSP_UTILITY_DIALOG_NONE;
+}
+
+///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+// Public API
+///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 int oslInitMessageDialog(const char *message, int enableYesNo) {
+	if (oslDialogIsBusy()) return -EBUSY;
+
 	ConfigureDialog(&dialog, sizeof(dialog));
 	dialog.mode = PSP_UTILITY_MSGDIALOG_MODE_TEXT;
 	dialog.options = PSP_UTILITY_MSGDIALOG_OPTION_TEXT;
@@ -35,16 +47,19 @@ int oslInitMessageDialog(const char *message, int enableYesNo) {
 		dialog.options |= PSP_UTILITY_MSGDIALOG_OPTION_YESNO_BUTTONS | PSP_UTILITY_MSGDIALOG_OPTION_DEFAULT_NO;
 	}
 
-	strncpy(dialog.message, message, sizeof(dialog.message) - 1);
+	if (message) {
+		strncpy(dialog.message, message, sizeof(dialog.message) - 1);
+		dialog.message[sizeof(dialog.message) - 1] = '\0';
+	}
 	int res = sceUtilityMsgDialogInitStart(&dialog);
 
-	if (res == 0) {
-		dialogType = OSL_DIALOG_MESSAGE;
-	}
+	dialogType = res == 0 ? OSL_DIALOG_MESSAGE : OSL_DIALOG_NONE;
 	return res;
 }
 
 int oslInitErrorDialog(const unsigned int error) {
+	if (oslDialogIsBusy()) return -EBUSY;
+
 	ConfigureDialog(&dialog, sizeof(dialog));
 	dialog.mode = PSP_UTILITY_MSGDIALOG_MODE_ERROR;
 	dialog.options = PSP_UTILITY_MSGDIALOG_OPTION_ERROR;
@@ -52,13 +67,13 @@ int oslInitErrorDialog(const unsigned int error) {
 
 	int res = sceUtilityMsgDialogInitStart(&dialog);
 
-	if (res == 0) {
-		dialogType = OSL_DIALOG_ERROR;
-	}
+	dialogType = res == 0 ? OSL_DIALOG_ERROR : OSL_DIALOG_NONE;
 	return res;
 }
 
 int oslInitNetDialog() {
+	if (oslDialogIsBusy()) return -EBUSY;
+
 	memset(&netConf, 0, sizeof(netConf));
 	netConf.base.size = sizeof(netConf);
 	sceUtilityGetSystemParamInt(PSP_SYSTEMPARAM_ID_INT_LANGUAGE, &netConf.base.language);
@@ -70,15 +85,13 @@ int oslInitNetDialog() {
 	netConf.base.soundThread = 16;
 	netConf.action = PSP_NETCONF_ACTION_CONNECTAP;
 
-	struct pspUtilityNetconfAdhoc adhocparam;
+	static struct pspUtilityNetconfAdhoc adhocparam;
 	memset(&adhocparam, 0, sizeof(adhocparam));
 	netConf.adhocparam = &adhocparam;
 
 	int res = sceUtilityNetconfInitStart(&netConf);
 
-	if (res == 0) {
-		dialogType = OSL_DIALOG_NETCONF;
-	}
+	dialogType = res == 0 ? OSL_DIALOG_NETCONF : OSL_DIALOG_NONE;
 	return res;
 }
 
@@ -147,20 +160,50 @@ int oslGetDialogButtonPressed() {
 }
 
 void oslEndDialog() {
+	if (oslGetDialogStatus() > PSP_UTILITY_DIALOG_NONE) return;
+
 	dialogType = OSL_DIALOG_NONE;
 }
 
 int oslDialogDrawAndWait(int dialogType) {
-	int status = OSL_DIALOG_STATUS_INIT;
-	OSL_IMAGE *img = oslCreateImage(480, 272, OSL_IN_RAM, OSL_PF_8888);
+	switch (dialogType) {
+	case OSL_DIALOG_MESSAGE:
+	case OSL_DIALOG_ERROR:
+	case OSL_DIALOG_NETCONF:
+	case OSL_DIALOG_OSK:
+	case OSL_DIALOG_SAVELOAD:
+	case OSL_DIALOG_BROWSER:
+		break;
+	default:
+		return -EINVAL;
+	}
 
-	oslSyncDrawing();
-	oslCopyImageTo(img, OSL_DEFAULT_BUFFER);
+	int status = OSL_DIALOG_STATUS_INIT;
+	OSL_IMAGE *img = NULL;
+	if (OSL_DEFAULT_BUFFER->data) {
+		img = oslCreateImage(OSL_DEFAULT_BUFFER->realSizeX, OSL_DEFAULT_BUFFER->realSizeY,
+		                     OSL_IN_RAM, OSL_DEFAULT_BUFFER->pixelFormat);
+		if (img && (img->pixelFormat != OSL_DEFAULT_BUFFER->pixelFormat ||
+		            img->realSizeX != OSL_DEFAULT_BUFFER->realSizeX ||
+		            img->totalSize != OSL_DEFAULT_BUFFER->totalSize)) {
+			oslDeleteImage(img);
+			img = NULL;
+		}
+	}
+
+	if (img) {
+		oslSyncDrawing();
+		oslCopyImageTo(img, OSL_DEFAULT_BUFFER); // Save the current image
+	}
 
 	while (status >= 0 && status != OSL_DIALOG_STATUS_NONE && !osl_quit) {
 		if (!oslSyncFrameEx(0, 0, 1)) {
 			oslStartDrawing();
-			oslCopyImageTo(OSL_DEFAULT_BUFFER, img);
+			if (img) {
+				oslCopyImageTo(OSL_DEFAULT_BUFFER, img); // Restore the image
+			} else {
+				oslClearScreen(0);
+			}
 
 			switch (dialogType) {
 			case OSL_DIALOG_MESSAGE:
@@ -188,7 +231,9 @@ int oslDialogDrawAndWait(int dialogType) {
 		oslEndFrame();
 	}
 
-	oslDeleteImage(img);
+	if (img) {
+		oslDeleteImage(img);
+	}
 	return (status < 0) ? status : 0;
 }
 

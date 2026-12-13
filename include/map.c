@@ -11,7 +11,7 @@ OSL_MAP *oslCreateMap(OSL_IMAGE *img, void *map_data, int tileX, int tileY, int 
 		return NULL;
 	}
 
-	OSL_MAP *m = (OSL_MAP*)calloc(1, sizeof(OSL_MAP));
+	OSL_MAP *m = (OSL_MAP *)calloc(1, sizeof(OSL_MAP));
 	if (!m) {
 		return NULL;
 	}
@@ -48,11 +48,14 @@ void oslDrawMapSimple(OSL_MAP *m) {
 
 void oslDrawMap(OSL_MAP *m) {
 	if (!m || !m->img || !m->map) return;
+	// Everything below divides by these; the fields can change after oslCreateMap. A tileset
+	// narrower than a tile has no tile per line.
+	if (m->tileX <= 0 || m->tileY <= 0 || m->mapSizeX <= 0 || m->mapSizeY <= 0 || m->img->sizeX < m->tileX) return;
 
 	int x, y, v, sX, sY, mX, mY, dX, bY, dsX, dsY, xTile, yTile;
 	u32 tilesPerLine = m->img->sizeX / m->tileX;
 	u32 firstTileOpaque = !(m->flags & OSL_MF_TILE1_TRANSPARENT);
-	u16 *map = (u16*)m->map;
+	u16 *map = (u16 *)m->map;
 	OSL_FAST_VERTEX *vertices;
 	int nbVertices;
 	int tilesPerLineOpt = 0;
@@ -69,8 +72,9 @@ void oslDrawMap(OSL_MAP *m) {
 		dsY = m->drawSizeY;
 	}
 
+	// Shift and mask instead of divide only when the tile count per line is a power of 2
 	for (int i = 1; i <= 8; i++) {
-		if (tilesPerLine >= (1 << i)) {
+		if (tilesPerLine == (1 << i)) {
 			tilesPerLineOpt = i;
 		}
 	}
@@ -88,13 +92,14 @@ void oslDrawMap(OSL_MAP *m) {
 
 	yTile = -sY;
 
+	// Handle different formats
 	switch (m->format) {
 	case OSL_MF_U16:
 		for (y = 0; y < dsY; y++) {
 			bY = m->mapSizeX * mY;
 			mX = dX;
 			xTile = -sX;
-			vertices = (OSL_FAST_VERTEX*)sceGuGetMemory(dsX * 2 * sizeof(OSL_FAST_VERTEX));
+			vertices = (OSL_FAST_VERTEX *)sceGuGetMemory(dsX * 2 * sizeof(OSL_FAST_VERTEX));
 			nbVertices = 0;
 
 			for (x = 0; x < dsX; x++) {
@@ -102,9 +107,11 @@ void oslDrawMap(OSL_MAP *m) {
 
 				if (v || firstTileOpaque) {
 					if (tilesPerLineOpt) {
+						// Use optimized bit-shifting for tile index calculation
 						vertices[nbVertices].u = (v & ((1 << tilesPerLineOpt) - 1)) * m->tileX;
 						vertices[nbVertices].v = (v >> tilesPerLineOpt) * m->tileY;
 					} else {
+						// Fallback to regular division/modulo for tile index calculation
 						vertices[nbVertices].u = (v % tilesPerLine) * m->tileX;
 						vertices[nbVertices].v = (v / tilesPerLine) * m->tileY;
 					}
@@ -142,21 +149,24 @@ void oslDrawMap(OSL_MAP *m) {
 			bY = m->mapSizeX * mY;
 			mX = dX;
 			xTile = -sX;
-			vertices = (OSL_FAST_VERTEX*)sceGuGetMemory(dsX * 2 * sizeof(OSL_FAST_VERTEX));
+			vertices = (OSL_FAST_VERTEX *)sceGuGetMemory(dsX * 2 * sizeof(OSL_FAST_VERTEX));
 			nbVertices = 0;
 
 			for (x = 0; x < dsX; x++) {
 				int flags;
 				v = map[bY + mX];
 
+				// Extract GBA flags (flipping, palette, etc.)
 				flags = v & ~((1 << m->addit1) - 1);
 				v &= ((1 << m->addit1) - 1);
 
 				if (v || firstTileOpaque) {
 					if (tilesPerLineOpt) {
+						// Use optimized bit-shifting for tile index calculation
 						vertices[nbVertices].u = (v & ((1 << tilesPerLineOpt) - 1)) * m->tileX;
 						vertices[nbVertices].v = (v >> tilesPerLineOpt) * m->tileY;
 					} else {
+						// Fallback to regular division/modulo for tile index calculation
 						vertices[nbVertices].u = (v % tilesPerLine) * m->tileX;
 						vertices[nbVertices].v = (v / tilesPerLine) * m->tileY;
 					}
@@ -170,12 +180,14 @@ void oslDrawMap(OSL_MAP *m) {
 					vertices[nbVertices + 1].y = vertices[nbVertices].y + m->tileY;
 					vertices[nbVertices + 1].z = 0;
 
+					// Handle horizontal flipping
 					if (flags & (1 << m->addit1)) {
 						int tmp = vertices[nbVertices].u;
 						vertices[nbVertices].u = vertices[nbVertices + 1].u;
 						vertices[nbVertices + 1].u = tmp;
 					}
 
+					// Handle vertical flipping
 					if (flags & (1 << (m->addit1 + 1))) {
 						int tmp = vertices[nbVertices].v;
 						vertices[nbVertices].v = vertices[nbVertices + 1].v;

@@ -4,20 +4,50 @@ int (*readButtonsFunctions)(SceCtrlData *pad_data, int count) = NULL;
 
 OSL_CONTROLLER osl_pad;
 OSL_REMOTECONTROLLER osl_remote;
+OSL_CONTROLLER *osl_keys = &osl_pad;
+OSL_REMOTECONTROLLER *osl_remotekeys = &osl_remote;
+
+static int oslUpdateAutoRepeat(int sameButtons, short init, short interval, short *counter) {
+	if (interval <= 0)
+		return 0;
+	if (!sameButtons) {
+		*counter = 0;
+		return 0;
+	}
+
+	// Find the first positive tick in the original repeat cadence.
+	int target = init;
+	if (target <= 0)
+		target = target % interval + interval;
+
+	if ((int)*counter + 1 < target) {
+		(*counter)++;
+		return 0;
+	}
+
+	// Reuse the short counter while keeping the next repeat interval ticks away.
+	*counter = target - interval;
+	return 1;
+}
 
 OSL_CONTROLLER *oslReadKeys() {
-	SceCtrlData ctl = {0};
-	SceCtrlData ctlHome = {0};
+	SceCtrlData ctl = { 0 };
+	SceCtrlData ctlHome = { 0 };
+
+	if (!osl_keys)
+		osl_keys = &osl_pad;
 
 	sceCtrlSetSamplingCycle(0);
 	sceCtrlSetSamplingMode(1);
 
+	// Use custom function if set, otherwise use default PSP function
 	if (readButtonsFunctions != NULL) {
 		readButtonsFunctions(&ctl, 1);
 	} else {
 		sceCtrlPeekBufferPositive(&ctl, 1);
 	}
 
+	// Always check HOME button using user mode
 	sceCtrlPeekBufferPositive(&ctlHome, 1);
 	if (ctlHome.Buttons & PSP_CTRL_HOME) {
 		memset(&osl_keys->held, 0, sizeof(OSL_KEYLIST));
@@ -27,6 +57,7 @@ OSL_CONTROLLER *oslReadKeys() {
 		return osl_keys;
 	}
 
+	// Handle analog stick and hold button
 	if (osl_keys->holdAffectsAnalog && (ctl.Buttons & OSL_KEYMASK_HOLD)) {
 		osl_keys->analogX = 0;
 		osl_keys->analogY = 0;
@@ -35,6 +66,7 @@ OSL_CONTROLLER *oslReadKeys() {
 		osl_keys->analogY = (signed)ctl.Ly - 128;
 	}
 
+	// Convert analog stick movement to D-pad button presses
 	if (osl_keys->analogToDPadSensivity > 0) {
 		if (osl_keys->analogY >= osl_keys->analogToDPadSensivity) {
 			ctl.Buttons |= OSL_KEYMASK_DOWN;
@@ -54,18 +86,12 @@ OSL_CONTROLLER *oslReadKeys() {
 		}
 	}
 
-	if (osl_keys->autoRepeatInterval > 0) {
-		if (osl_keys->lastHeld.value != ctl.Buttons) {
-			osl_keys->autoRepeatCounter = 0;
-		} else {
-			osl_keys->autoRepeatCounter++;
-			if (osl_keys->autoRepeatCounter >= osl_keys->autoRepeatInit &&
-			    (osl_keys->autoRepeatCounter - osl_keys->autoRepeatInit) % osl_keys->autoRepeatInterval == 0) {
-				osl_keys->lastHeld.value &= ~osl_keys->autoRepeatMask;
-			}
-		}
+	if (oslUpdateAutoRepeat(osl_keys->lastHeld.value == ctl.Buttons, osl_keys->autoRepeatInit,
+	                        osl_keys->autoRepeatInterval, &osl_keys->autoRepeatCounter)) {
+		osl_keys->lastHeld.value &= ~osl_keys->autoRepeatMask;
 	}
 
+	// Update key states
 	osl_keys->pressed.value = ~osl_keys->lastHeld.value & ctl.Buttons;
 	osl_keys->released.value = osl_keys->lastHeld.value & ~ctl.Buttons;
 	osl_keys->held.value = ctl.Buttons;
@@ -77,6 +103,9 @@ OSL_CONTROLLER *oslReadKeys() {
 OSL_REMOTECONTROLLER *oslReadRemoteKeys() {
 	u32 remote = 0;
 
+	if (!osl_remotekeys)
+		osl_remotekeys = &osl_remote;
+
 	if (!sceHprmIsRemoteExist()) {
 		memset(&osl_remotekeys->held, 0, sizeof(OSL_REMOTEKEYLIST));
 		memset(&osl_remotekeys->pressed, 0, sizeof(OSL_REMOTEKEYLIST));
@@ -87,18 +116,12 @@ OSL_REMOTECONTROLLER *oslReadRemoteKeys() {
 
 	sceHprmPeekCurrentKey(&remote);
 
-	if (osl_remotekeys->autoRepeatInterval > 0) {
-		if (osl_remotekeys->lastHeld.value != remote) {
-			osl_remotekeys->autoRepeatCounter = 0;
-		} else {
-			osl_remotekeys->autoRepeatCounter++;
-			if (osl_remotekeys->autoRepeatCounter >= osl_remotekeys->autoRepeatInit &&
-			    (osl_remotekeys->autoRepeatCounter - osl_remotekeys->autoRepeatInit) % osl_remotekeys->autoRepeatInterval == 0) {
-				osl_remotekeys->lastHeld.value &= ~osl_remotekeys->autoRepeatMask;
-			}
-		}
+	if (oslUpdateAutoRepeat(osl_remotekeys->lastHeld.value == remote, osl_remotekeys->autoRepeatInit,
+	                        osl_remotekeys->autoRepeatInterval, &osl_remotekeys->autoRepeatCounter)) {
+		osl_remotekeys->lastHeld.value &= ~osl_remotekeys->autoRepeatMask;
 	}
 
+	// Update remote key states
 	osl_remotekeys->pressed.value = ~osl_remotekeys->lastHeld.value & remote;
 	osl_remotekeys->released.value = osl_remotekeys->lastHeld.value & ~remote;
 	osl_remotekeys->held.value = remote;
@@ -121,15 +144,16 @@ void oslFlushKey() {
 
 int oslKbhit() {
 	OSL_CONTROLLER *keys = oslReadKeys();
-	int k = 0, j = 0;
+	unsigned int k = 0;
+	int j = 0;
 
-	for (int i = 0; i < 24; i++) {
-		if (keys->pressed.value & (1 << i)) {
-			k |= (i + 1) << j;
+	for (int i = 0; i < OSL_KEY_NOTE && j < 32; i++) {
+		if (keys->pressed.value & (1u << i)) {
+			k |= (unsigned int)(i + 1) << j;
 			j += 8;
 		}
 	}
-	return k;
+	return (int)k;
 }
 
 int oslWaitKey() {
@@ -151,6 +175,9 @@ int oslUnsetReadKeysFunction() {
 }
 
 int oslSetHoldForAnalog(int holdForAnalog) {
+	if (!osl_keys)
+		osl_keys = &osl_pad;
+
 	osl_keys->holdAffectsAnalog = holdForAnalog;
 	return 0;
 }

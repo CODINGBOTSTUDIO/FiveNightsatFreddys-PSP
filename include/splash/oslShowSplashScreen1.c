@@ -4,6 +4,9 @@
 #define HEIGHT 272
 #define MIN(a, b) (((a) > (b)) ? (b) : (a))
 
+/*
+    Logo data (PNG image format)
+ */
 const unsigned long __osl_logo_texte_data[] = {
 	0x474e5089, 0x0a1a0a0d, 0x0d000000, 0x52444849, 0xe0010000, 0x10010000, 0x00000208, 0x3024e700,
 	0x0b0000db, 0x414449c2, 0xedda7854, 0x1b6fbfdd, 0xf1c00365, 0x02fe2bf3, 0x6c132e8a, 0x0b03d80c,
@@ -115,8 +118,11 @@ const unsigned long __osl_logo_etoile_data[] = {
 	0x00000000, 0x444e4549, 0x826042ae
 };
 
+/*
+    Shifts the red value to the alpha channel to create transparency based on the text.
+ */
 static void shiftLogoPixels(OSL_IMAGE *img) {
-	unsigned long *data = (unsigned long *)img->data;
+	u32 *data = (u32 *)img->data;
 	for (int i = 0; i < (img->totalSize >> 2); i++) {
 		*data = (*data) << 24;
 		data++;
@@ -124,6 +130,9 @@ static void shiftLogoPixels(OSL_IMAGE *img) {
 	oslUncacheImageData(img);
 }
 
+/*
+    Creates a background image for the logo.
+ */
 static OSL_IMAGE *createLogoBackgroundImage() {
 	OSL_IMAGE *background;
 	unsigned char *data;
@@ -150,27 +159,30 @@ static OSL_IMAGE *createLogoBackgroundImage() {
 	return background;
 }
 
+/*
+    Creates a rotating color palette for the logo.
+ */
 static void createRotatingPalette(OSL_IMAGE *img, int angle) {
-	unsigned long *palette = (unsigned long *)img->palette->data;
+	u32 *palette = (u32 *)img->palette->data;
 	int colorValue;
 
-	for (int i = 0; i < 239; i++) {
+	for (int i = 0; i < WIDTH / 2; i++) {
 		angle = angle % (256 * 6);
 		if (angle < 0) angle += 256 * 6;
 		colorValue = angle & 255;
 
 		if (angle < 256)
-			*palette++ = RGBA(255, colorValue, 0, 0xff);
+			*palette++ = RGBA(255, colorValue, 0, 0xff); // Red -> Yellow
 		else if (angle < 256 * 2)
-			*palette++ = RGBA(255 - colorValue, 255, 0, 0xff);
+			*palette++ = RGBA(255 - colorValue, 255, 0, 0xff); // Yellow -> Green
 		else if (angle < 256 * 3)
-			*palette++ = RGBA(0, 255, colorValue, 0xff);
+			*palette++ = RGBA(0, 255, colorValue, 0xff); // Green -> Turquoise
 		else if (angle < 256 * 4)
-			*palette++ = RGBA(0, 255 - colorValue, 255, 0xff);
+			*palette++ = RGBA(0, 255 - colorValue, 255, 0xff); // Turquoise -> Blue
 		else if (angle < 256 * 5)
-			*palette++ = RGBA(colorValue, 0, 255, 0xff);
+			*palette++ = RGBA(colorValue, 0, 255, 0xff); // Blue -> Pink
 		else
-			*palette++ = RGBA(255, 0, 255 - colorValue, 0xff);
+			*palette++ = RGBA(255, 0, 255 - colorValue, 0xff); // Pink -> Red
 
 		angle += 8;
 	}
@@ -179,26 +191,36 @@ static void createRotatingPalette(OSL_IMAGE *img, int angle) {
 }
 
 const OSL_VIRTUALFILENAME __osl_logo_ram_files[] = {
-	{"ram:/logo/texte.png", (void *)__osl_logo_texte_data, sizeof(__osl_logo_texte_data), &VF_MEMORY},
-	{"ram:/logo/etoile.png", (void *)__osl_logo_etoile_data, sizeof(__osl_logo_etoile_data), &VF_MEMORY},
+	{ "ram:/logo/texte.png", (void *)__osl_logo_texte_data, sizeof(__osl_logo_texte_data), &VF_MEMORY },
+	{ "ram:/logo/etoile.png", (void *)__osl_logo_etoile_data, sizeof(__osl_logo_etoile_data), &VF_MEMORY },
 };
 
+/*
+    Displays the OSLib logo splash screen.
+    This function shows animated text and stars with different effects.
+    Do not worry about fully understanding this function if you are a beginner :)
+ */
 int oslShowSplashScreen1() {
 	OSL_IMAGE *textImage, *starImage, *background;
 	int skip = 0;
 	int x, y, angle = 270, frame = 0, fade = 0, starCount = 0;
 	int imgAngle = 78, val;
 	float distance = 160.0f;
-	float starSpeeds[8] = {0.2, 0.3, 0.15, 0.2, 0.35, 0.2, 0.15, 0.3};
+	float starSpeeds[8] = { 0.2, 0.3, 0.15, 0.2, 0.35, 0.2, 0.15, 0.3 };
 	float starX[100], starY[100];
 
-	oslAddVirtualFileList((OSL_VIRTUALFILENAME*)__osl_logo_ram_files, oslNumberof(__osl_logo_ram_files));
+	// Add virtual files for the logo
+	oslAddVirtualFileList((OSL_VIRTUALFILENAME *)__osl_logo_ram_files, oslNumberof(__osl_logo_ram_files));
 
 	textImage = oslLoadImageFile("ram:/logo/texte.png", OSL_IN_VRAM | OSL_UNSWIZZLED, OSL_PF_8888);
-	if (!textImage) return 0;
+	if (!textImage) {
+		oslRemoveVirtualFileList((OSL_VIRTUALFILENAME *)__osl_logo_ram_files, oslNumberof(__osl_logo_ram_files));
+		return 0;
+	}
 
 	shiftLogoPixels(textImage);
 
+	// Initialize drawing
 	oslStartDrawing();
 	oslSetDithering(1);
 	oslSetDrawBuffer(textImage);
@@ -212,17 +234,19 @@ int oslShowSplashScreen1() {
 	background = createLogoBackgroundImage();
 	if (!background) {
 		oslDeleteImage(textImage);
+		oslRemoveVirtualFileList((OSL_VIRTUALFILENAME *)__osl_logo_ram_files, oslNumberof(__osl_logo_ram_files));
 		return 0;
 	}
 
 	oslSetTransparentColor(RGB(255, 0, 254));
 	starImage = oslLoadImageFile("ram:/logo/etoile.png", OSL_IN_RAM, OSL_PF_5551);
+	oslDisableTransparentColor();
 	if (!starImage) {
 		oslDeleteImage(textImage);
 		oslDeleteImage(background);
+		oslRemoveVirtualFileList((OSL_VIRTUALFILENAME *)__osl_logo_ram_files, oslNumberof(__osl_logo_ram_files));
 		return 0;
 	}
-	oslDisableTransparentColor();
 
 	textImage->centerX = textImage->sizeX / 2;
 	textImage->centerY = textImage->sizeY / 2;
@@ -292,6 +316,7 @@ int oslShowSplashScreen1() {
 
 			oslSetBilinearFilter(0);
 
+			// Draw falling stars
 			oslSetAlpha(OSL_FX_ADD, 0xff);
 			oslSetImageTileSize(starImage, 0, 16, 8, 8);
 			oslImageSetRotCenter(starImage);
@@ -302,6 +327,7 @@ int oslShowSplashScreen1() {
 
 			oslSetAlpha(OSL_FX_RGBA, 0);
 
+			// Fade effect
 			if (frame < 32) {
 				oslDrawFillRect(0, 0, WIDTH, HEIGHT, RGBA(0, 0, 0, 255 - (frame << 3)));
 			}
@@ -315,11 +341,12 @@ int oslShowSplashScreen1() {
 
 		frame++;
 
+		// Star rotation around the logo
 		if (frame >= 140 && frame < 240) {
 			val = frame - 140;
 			angle = (val * 5) % 360;
 
-			if (angle >= 200 && angle <= 340) {
+			if (angle >= 200 && angle <= 340 && starCount < 100) {
 				starX[starCount] = WIDTH / 2 + oslCos(angle, 120);
 				starY[starCount] = HEIGHT / 2 - oslSin(angle, 50);
 				starCount++;
@@ -359,6 +386,6 @@ int oslShowSplashScreen1() {
 	oslDeleteImage(background);
 	oslDeleteImage(starImage);
 
-	oslRemoveVirtualFileList((OSL_VIRTUALFILENAME*)__osl_logo_ram_files, oslNumberof(__osl_logo_ram_files));
+	oslRemoveVirtualFileList((OSL_VIRTUALFILENAME *)__osl_logo_ram_files, oslNumberof(__osl_logo_ram_files));
 	return 1;
 }

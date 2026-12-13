@@ -3,7 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
-#include <math.h>
+#include <limits.h>
 #include <psputility.h>
 #include <psputility_netmodules.h>
 #include <psputility_htmlviewer.h>
@@ -12,22 +12,30 @@
 #include "oslib.h"
 #include "browser.h"
 
-#define BROWSER_MEMORY (10*1024*1024)
+#define BROWSER_MEMORY (10 * 1024 * 1024)
 
-static SceUID vpl;
+static SceUID vpl = -1;
 static pspUtilityHtmlViewerParam params;
 static int browserIsActive = 0;
 
 int oslBrowserInit(char *url, char *downloadDir, int browserMemory, unsigned int displaymode, unsigned int options, unsigned int interfacemode, unsigned int connectmode) {
 	int res;
 
+	if (browserIsActive || vpl >= 0 || sceUtilityHtmlViewerGetStatus() > PSP_UTILITY_DIALOG_NONE)
+		return OSL_BROWSER_ERROR_INIT;
+
 	if (browserMemory <= 0) {
 		browserMemory = BROWSER_MEMORY;
 	}
 
-	vpl = sceKernelCreateVpl("BrowserVpl", PSP_MEMORY_PARTITION_USER, 0, browserMemory + 256, NULL);
-	if (vpl < 0)
+	if (browserMemory > INT_MAX - 256)
 		return OSL_BROWSER_ERROR_MEMORY;
+
+	vpl = sceKernelCreateVpl("BrowserVpl", PSP_MEMORY_PARTITION_USER, 0, browserMemory + 256, NULL);
+	if (vpl < 0) {
+		vpl = -1;
+		return OSL_BROWSER_ERROR_MEMORY;
+	}
 
 	memset(&params, 0, sizeof(pspUtilityHtmlViewerParam));
 
@@ -51,28 +59,37 @@ int oslBrowserInit(char *url, char *downloadDir, int browserMemory, unsigned int
 	params.interfacemode = interfacemode;
 	params.connectmode = connectmode;
 
+	// WITHOUT 'ms0:' on the paths
 	params.dldirname = downloadDir;
 
 	res = sceKernelAllocateVpl(vpl, params.memsize, &params.memaddr, NULL);
-	if (res < 0)
+	if (res < 0) {
+		sceKernelDeleteVpl(vpl);
+		vpl = -1;
+		params.memaddr = NULL;
 		return OSL_BROWSER_ERROR_MEMORY;
+	}
 
 	res = sceUtilityHtmlViewerInitStart(&params);
-	if (res < 0)
+	if (res < 0) {
+		sceKernelFreeVpl(vpl, params.memaddr);
+		sceKernelDeleteVpl(vpl);
+		vpl = -1;
+		params.memaddr = NULL;
 		return res;
+	}
 
 	browserIsActive = 1;
 	return 0;
 }
 
-void oslDrawBrowser()
-{
-	switch (sceUtilityHtmlViewerGetStatus()){
+void oslDrawBrowser() {
+	switch (sceUtilityHtmlViewerGetStatus()) {
 	case PSP_UTILITY_DIALOG_INIT:
-		break;
+		break;                                                          // <-- STAS: We shouldn't show the browser in its INIT status!
 	case PSP_UTILITY_DIALOG_VISIBLE:
 		sceGuFinish();
-		sceGuSync(0,0);
+		sceGuSync(0, 0);
 		sceUtilityHtmlViewerUpdate(1);
 		sceGuStart(GU_DIRECT, osl_list);
 		oslSetAlpha(OSL_FX_RGBA, 0xff);
@@ -86,17 +103,24 @@ void oslDrawBrowser()
 	}
 }
 
-
-int oslGetBrowserStatus(){
+int oslGetBrowserStatus() {
 	return sceUtilityHtmlViewerGetStatus();
 }
 
-int oslBrowserIsActive(){
+int oslBrowserIsActive() {
 	return browserIsActive;
 }
 
-void oslEndBrowser(){
-	sceKernelFreeVpl(vpl, params.memaddr);
-	sceKernelDeleteVpl(vpl);
+void oslEndBrowser() {
+	if (sceUtilityHtmlViewerGetStatus() > PSP_UTILITY_DIALOG_NONE)
+		return;
+
+	if (vpl >= 0) {
+		if (params.memaddr)
+			sceKernelFreeVpl(vpl, params.memaddr);
+		sceKernelDeleteVpl(vpl);
+	}
+	params.memaddr = NULL;
+	vpl = -1;
 	browserIsActive = 0;
 }

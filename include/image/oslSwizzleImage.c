@@ -1,24 +1,27 @@
 #include "oslib.h"
 
-void oslSwizzleTexture(u8* out, const u8* in, unsigned int width, unsigned int height) {
+// Swizzle a texture to optimize memory access patterns on the PSP
+void oslSwizzleTexture(u8 *out, const u8 *in, unsigned int width, unsigned int height) {
 	unsigned int blockx, blocky, j;
 	unsigned int width_blocks = width / 16;
 	unsigned int height_blocks = height / 8;
 	unsigned int src_pitch = (width - 16) / 4;
 	unsigned int src_row = width * 8;
 
-	const u8* ysrc = in;
-	u32* dst = (u32*)out;
+	const u8 *ysrc = in;
+	u32 *dst = (u32 *)out;
 
 #ifndef PSP
+	// On non-PSP platforms, simply copy the input to output
 	memcpy(out, in, width * height);
 	return;
 #endif
 
+	// Swizzle the texture
 	for (blocky = 0; blocky < height_blocks; ++blocky) {
-		const u8* xsrc = ysrc;
+		const u8 *xsrc = ysrc;
 		for (blockx = 0; blockx < width_blocks; ++blockx) {
-			const u32* src = (const u32*)xsrc;
+			const u32 *src = (const u32 *)xsrc;
 			for (j = 0; j < 8; ++j) {
 				*(dst++) = *(src++);
 				*(dst++) = *(src++);
@@ -32,11 +35,13 @@ void oslSwizzleTexture(u8* out, const u8* in, unsigned int width, unsigned int h
 	}
 }
 
-void* oslGetSwizzledPixelAddr(OSL_IMAGE* img, unsigned int x, unsigned int y) {
+// Get the address of a swizzled pixel
+void *oslGetSwizzledPixelAddr(OSL_IMAGE *img, unsigned int x, unsigned int y) {
 	if (!oslImageIsSwizzled(img)) {
 		return oslGetImagePixelAdr(img, x, y);
 	}
 
+	// Calculate pixel address for swizzled images
 	unsigned int pixelWidth = osl_pixelWidth[img->pixelFormat];
 	x = (x * pixelWidth) >> 3;
 	unsigned int width = (img->realSizeX * pixelWidth) >> 3;
@@ -51,18 +56,22 @@ void* oslGetSwizzledPixelAddr(OSL_IMAGE* img, unsigned int x, unsigned int y) {
 	x = x - (blockx * 16);
 	y = y - (blocky * 8);
 
-	return (void*)((u8*)img->data + block_address + x + (y * 16));
+	return (void *)((u8 *)img->data + block_address + x + (y * 16));
 }
 
-void oslSwizzleImage(OSL_IMAGE* img) {
+// Swizzle an entire image
+void oslSwizzleImage(OSL_IMAGE *img) {
+	// Check if the image is already swizzled
 	if (oslImageIsSwizzled(img)) {
 		return;
 	}
 
-	void* block = malloc(img->totalSize);
+	// Allocate a temporary block of memory for swizzling
+	void *block = malloc(img->totalSize);
 	if (block) {
+		oslUncacheImageData(img);
 		memcpy(block, img->data, img->totalSize);
-		oslSwizzleTexture((u8*)img->data, (u8*)block, (img->realSizeX * osl_pixelWidth[img->pixelFormat]) >> 3, img->realSizeY);
+		oslSwizzleTexture((u8 *)img->data, (u8 *)block, (img->realSizeX * osl_pixelWidth[img->pixelFormat]) >> 3, img->realSizeY);
 		free(block);
 
 		oslUncacheImageData(img);
@@ -72,18 +81,22 @@ void oslSwizzleImage(OSL_IMAGE* img) {
 	}
 }
 
-void oslSwizzleImageTo(OSL_IMAGE* imgDst, OSL_IMAGE* imgSrc) {
+// Swizzle an image to another image buffer
+void oslSwizzleImageTo(OSL_IMAGE *imgDst, OSL_IMAGE *imgSrc) {
 	if (imgDst == imgSrc) {
 		oslSwizzleImage(imgDst);
 		return;
 	}
 
-	if (imgSrc->pixelFormat != imgDst->pixelFormat || imgSrc->totalSize != imgDst->totalSize) {
+	// Validate that both images have the same pixel format and dimensions
+	if (imgSrc->pixelFormat != imgDst->pixelFormat || imgSrc->totalSize != imgDst->totalSize ||
+	    imgSrc->realSizeX != imgDst->realSizeX || imgSrc->realSizeY != imgDst->realSizeY) {
 		oslFatalError("oslSwizzleImageTo: Both images must have the same size and pixel format!");
 		return;
 	}
 
-	oslSwizzleTexture((u8*)imgDst->data, (u8*)imgSrc->data, (imgSrc->realSizeX * osl_pixelWidth[imgSrc->pixelFormat]) >> 3, imgSrc->realSizeY);
+	oslUncacheImageData(imgSrc);
+	oslSwizzleTexture((u8 *)imgDst->data, (u8 *)imgSrc->data, (imgSrc->realSizeX * osl_pixelWidth[imgSrc->pixelFormat]) >> 3, imgSrc->realSizeY);
 	oslUncacheImageData(imgDst);
 	oslImageIsSwizzledSet(imgDst, 1);
 }
