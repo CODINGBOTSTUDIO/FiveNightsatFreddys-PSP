@@ -24,13 +24,13 @@ A hand-written mixer (`source/mixer.cpp`) mixes up to 32 voices in software on i
 At boot the game probes the heap with real `malloc()` calls, measures what's actually free, and picks the right audio archive: `audio.bin` on 64 MB models or the half-rate `audio_fat.bin` on a PSP-1000. Same code path, same game, just a different sample rate budget.
 
 *"CPU is split into dedicated threads, each with its own priority"*
-The game loop runs on its own thread at priority `0x11`, the audio mixer at `0x10` (a missed mix is heard instantly, so it gets near-RT priority), and camera texture reloads on a background thread at `0x30` — so the GPU-facing render path only ever draws what it's given and never stalls on asset decoding. Camera PNGs are decoded, swizzled into VRAM and cached on demand; the night loading screen even pre-decodes a few per frame so the first camera open doesn't hitch.
+The game loop runs on its own thread at priority `0x11`, the audio mixer at `0x10` (a missed mix is heard instantly, so it gets near-RT priority), and camera texture reloads on a background thread at `0x30` so the GPU-facing render path only ever draws what it's given and never stalls on asset decoding. Camera PNGs are decoded, swizzled into VRAM and cached on demand; the night loading screen even pre-decodes a few per frame so the first camera open doesn't hitch.
 
 *"Camera textures stream in, not all at once"*
 All 11 camera feeds plus their right-side variants are PNGs that get decoded lazily per camera visit and kept in a small cache. `swizzleToVRam` controls whether decoded bitmaps land in system RAM or straight into video memory depending on the context.
 
 *"Saves are plain text"*
-Progress lives in `saves/freddy.txt`, one key per line, written through a `.tmp` file and renamed on success so a crash mid-save can't corrupt it. Open it in any editor to see or tweak what's inside; the parser ignores anything it doesn't recognise, so hand-edits are safe — night progress, mode unlocks, stars, all of it.
+Progress lives in `saves/freddy.txt`, one key per line, written through a `.tmp` file and renamed on success so a crash mid-save can't corrupt it. Open it in any editor to see or tweak what's inside; the parser ignores anything it doesn't recognise, so hand-edits are safe: night progress, mode unlocks, stars, all of it.
 
 *"The code is built lean"*
 Written in modern C++20, compiled with `-fno-exceptions` and `-fno-rtti` to keep the binary lightweight and minimize runtime overhead. Static allocation is preferred wherever possible to reduce dynamic memory usage and improve predictability. Graphics and rendering are powered by the latest version of OSLib MODv2, providing a dedicated 2D graphics layer tailored specifically for the PlayStation®Portable, on top of raw `sceGu` display lists and a hand-rolled framebuffer setup.
