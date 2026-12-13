@@ -601,6 +601,7 @@ void handleOfficeState(SceCtrlData ctrlData) {
 		office::main::moveOffice();
 		office::blackout::render();
 		office::blackout::update();
+		animatronic::runPoweroutFreddy();
 		reseted = false;
 		return;
 	}
@@ -972,22 +973,25 @@ void handleJumpscareState(){
     animatronic::finishPendingUnload();
 	jumpscare::render::renderJumpscare();
 
-    camera::render::renderCamFlip();
-    if (camera::isUsing && sprite::UI::office::loaded && (!mixerIsLowMem() || (animatronic::foxy::position != 3 && animatronic::foxy::position != 4))){
-        camera::render::renderCamera();
-    }
-    camera::n_static::renderStatic();
-    camera::n_static::animateStatic();
-    camera::n_static2::render();
-    camera::n_static2::animate();
-    camera::render::renderUi();
+	const bool showOfficeUi = (int)sprite::n_jumpscare::whichJumpscare != 1;
+	if (showOfficeUi){
+		camera::render::renderCamFlip();
+		if (camera::isUsing && sprite::UI::office::loaded && (!mixerIsLowMem() || (animatronic::foxy::position != 3 && animatronic::foxy::position != 4))){
+			camera::render::renderCamera();
+		}
+		camera::n_static::renderStatic();
+		camera::n_static::animateStatic();
+		camera::n_static2::render();
+		camera::n_static2::animate();
+		camera::render::renderUi();
 
-    power::render::renderPowerLeft();
-    timegame::render::renderTime();
+		power::render::renderPowerLeft();
+		timegame::render::renderTime();
 
-    if (call::muteButtonVisible){
-        drawSpriteAlphaScaled(0, 0, 147, 31, sprite::UI::office::muteCall, 20, 15, 0, 0.5f);
-    }
+		if (call::muteButtonVisible){
+			drawSpriteAlphaScaled(0, 0, 147, 31, sprite::UI::office::muteCall, 20, 15, 0, 0.5f);
+		}
+	}
 
     jumpscare::animate::animateJumpscare();
     reseted = false;

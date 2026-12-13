@@ -2,6 +2,7 @@
 #include "included/office.hpp"
 #include "included/power.hpp"
 #include "included/animatronic.hpp"
+#include "included/mixer.hpp"
 
 namespace nightload{
     float countdown = 150;
@@ -10,6 +11,7 @@ namespace nightload{
     bool deactivated = false;
 	bool loaded = false;
 	bool firstFrameShown = false;
+	static bool foxyRunKick = false;
 
     void reset(){
         countdown = 150;
@@ -18,6 +20,7 @@ namespace nightload{
         deactivated = false;
 		loaded = false;
 		firstFrameShown = false;
+		foxyRunKick = false;
     }
 
     namespace render{
@@ -48,6 +51,13 @@ namespace nightload{
                 officeObjectsLoaded = true;
             } else if (officeObjectsLoaded && !sprite::UI::office::camsPreloaded()){
                 sprite::UI::office::preloadCamsStep(2);
+                if (sprite::UI::office::camsPreloaded() && !foxyRunKick){
+                    foxyRunKick = true;
+                    if (!mixerIsLowMem() && !sprite::UI::office::foxyRunLoaded){
+                        sprite::UI::office::foxyRunWanted = true;
+                        animatronic::setReload();
+                    }
+                }
             }
 		}
 

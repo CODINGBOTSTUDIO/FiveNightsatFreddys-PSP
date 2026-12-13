@@ -9,7 +9,7 @@
 #define OUT_RATE       44100
 #define BLOCK          512
 #define MAX_ACTIVE     32
-#define STREAM_FRAMES  8192
+#define STREAM_FRAMES  32768
 #define NAME_LEN       48
 
 namespace {

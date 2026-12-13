@@ -98,11 +98,16 @@ namespace ambience{
 		void powerDown(){
 			if (coldPresc) sndStop(coldPresc);
 			if (earie)     sndStop(earie);
+			if (fan)       sndStop(fan);
 			if (ambience2){
 				sndSetLoop(ambience2, 1);
 				setVolumePercent(ambience2, 50);
 				playOn(ambience2, CH_AMBIENCE2);
 			}
+		}
+
+		void stopAmbience2(){
+			if (ambience2) sndStop(ambience2);
 		}
 
 		void setEarieVolume(int percent){
@@ -118,6 +123,9 @@ namespace ambience{
 			sndSetLoop(fan, 1);
 			setVolumePercent(fan, 25);
 			playOn(fan, CH_FAN);
+		}
+		void stopFanSound(){
+			if (fan) sndStop(fan);
 		}
         void unloadFanSound(){
             freeSound(fan);
@@ -327,6 +335,12 @@ namespace sfx{
         void unloadSfx(){
             Snd** all[] = {&buzz,&door,&scare,&switchCam,&laugh[0],&laugh[1],&laugh[2],&laugh[3],&freddySteps,&garble[0],&garble[1],&garble[2],&walk,&kitchenHit[0],&kitchenHit[1],&kitchenHit[2],&kitchenHit[3],&kitchenMusic,&run,&knock,&knock2,&circusOrgan,&pirateSong,&powerout,&error,&honk,&robotVoice,&breath[0],&breath[1],&breath[2],&camera[0],&camera[1]};
 			for (Snd** p : all) freeSound(*p);
+
+			whisperOwns = false;
+		}
+		void unloadPoweroutSfx(){
+			Snd** all[] = {&buzz,&scare,&switchCam,&laugh[0],&laugh[1],&laugh[2],&laugh[3],&freddySteps,&garble[0],&garble[1],&garble[2],&kitchenHit[0],&kitchenHit[1],&kitchenHit[2],&kitchenHit[3],&kitchenMusic,&run,&knock,&knock2,&circusOrgan,&pirateSong,&error,&honk,&robotVoice,&breath[0],&breath[1],&breath[2],&camera[0],&camera[1]};
+			for (Snd** p : all) sndStop(*p);
 
 			whisperOwns = false;
 		}

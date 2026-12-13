@@ -341,6 +341,13 @@ namespace animatronic{
 		if (!usingCams) sprite::UI::office::rerollPic();
 	}
 
+    void runPoweroutFreddy(){
+		if (!office::blackout::active) return;
+
+		updateDeltaTime();
+		if (office::blackout::allowsFreddyMovement()) freddy::wait();
+	}
+
     void unloadMain(){
         state::isOffice = false;
         pendingOfficeUnload = true;
@@ -462,7 +469,7 @@ namespace animatronic{
 		}
 
 		void tryPendingMove() {
-			if (jumpscaring || isMoving || office::blackout::active) return;
+			if (jumpscaring || isMoving || (office::blackout::active && !office::blackout::allowsFreddyMovement())) return;
 
 			switch ((int)position) {
 				case 0:
@@ -874,7 +881,6 @@ namespace animatronic{
 			position = 4;
 			sprite::UI::office::foxyRunWanted = false;
 			sprite::UI::office::foxyRunFrame = -1;
-			sprite::UI::office::unloadFoxyRun();
 			reloadPosition();
 		}
 

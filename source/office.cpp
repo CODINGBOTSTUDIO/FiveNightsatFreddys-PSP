@@ -444,6 +444,10 @@ namespace office{
 			phaseStart = lastStep = lastFaceTick = 0;
 		}
 
+		bool allowsFreddyMovement(){
+			return active && phase == Phase::Dark;
+		}
+
 		void start(){
 			sfx::office::stopRandomSfx();
 			hallucination::reset();
@@ -478,6 +482,7 @@ namespace office{
 			sfx::office::stopPowerout();
 			sfx::office::stopWalk();
 			ambience::office::unloadAmbience();
+			ambience::office::stopFanSound();
 			ambience::office::unloadFanSound();
 			if (!musicStopped) music::n_ending::unloadEndingSong();
 			image::n_noPower::unloadNoPower();
@@ -522,6 +527,8 @@ namespace office{
 						musicStopped = true;
 						sfx::office::stopPowerout();
 						frame = 0;
+						ambience::office::stopAmbience2();
+						ambience::office::playFanSound();
 						enterPhase(Phase::Flicker, now);
 					}
 					break;
@@ -529,8 +536,11 @@ namespace office{
 				case Phase::Flicker:
 					frame = 0;
 					hidden = (rand() % 2 == 1);
+					ambience::office::setFanVolume(hidden ? 0 : 50);
 					if (now - phaseStart >= BURST){
 						hidden = true;
+						ambience::office::stopFanSound();
+						ambience::office::setFanVolume(0);
 						enterPhase(Phase::Black, now);
 					}
 					break;
@@ -541,6 +551,7 @@ namespace office{
 						image::n_noPower::unloadNoPower();
 						sfx::office::unloadSfx();
 						ambience::office::unloadAmbience();
+						ambience::office::stopFanSound();
 						ambience::office::unloadFanSound();
 
 						sfx::jumpscare::loadJumpscareSound();

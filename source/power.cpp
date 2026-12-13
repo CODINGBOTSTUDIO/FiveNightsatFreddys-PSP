@@ -114,9 +114,9 @@ namespace power{
 			sprite::UI::office::unloadCams();
 
 			ambience::office::powerDown();
-			ambience::office::unloadFanSound();
 
 			office::blackout::start();
+			sfx::office::unloadPoweroutSfx();
 		}
     }
 }

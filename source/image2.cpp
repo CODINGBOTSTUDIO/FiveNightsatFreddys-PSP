@@ -922,8 +922,6 @@ namespace sprite{
             void loadCams(int viewCam) {
 				(void)viewCam;
 
-				if (foxyRunWanted && !foxyRunLoaded) loadFoxyRun();
-
                 auto getPath = [](const std::string& basePath, const std::string& suffix) -> std::string {
                     return "romfs/gfx/office/camera/" + basePath + suffix;
                 };
@@ -1044,6 +1042,8 @@ namespace sprite{
                 } else {
                     loadCamTo(10, getPath("main/", "cam7"));
                 }
+
+				if (foxyRunWanted && !foxyRunLoaded) loadFoxyRun();
 
                 loaded = true;
             }

@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stdint.h>
 #include <malloc.h>
 #include <setjmp.h>
 
@@ -37,6 +38,86 @@ void freeVRam(void *address, int length);
 
 extern Image *vimage[64];
 
+/* Archiwum sprites.bin (format FPS1) - patrz tools/pack_sprites.py */
+#pragma pack(push, 1)
+typedef struct SpriteEntry {
+    char     name[96];
+    uint32_t offset;
+    uint32_t size;
+    uint16_t width;
+    uint16_t height;
+    uint8_t  pixfmt;
+    uint8_t  flags;
+    uint32_t reserved;
+    uint8_t  pad[14];
+} SpriteEntry;
+#pragma pack(pop)
+
+static SpriteEntry* g_spriteEntries = NULL;
+static uint32_t     g_spriteCount   = 0;
+static FILE*        g_spriteFp      = NULL;
+static int          g_spriteState   = 0; /* 0=nie probowano, 1=ok, -1=blad */
+
+static int spriteIndexInit(void)
+{
+    if (g_spriteState != 0) return g_spriteState > 0;
+    g_spriteState = -1;
+
+    FILE* f = fopen("romfs/sprites.bin", "rb");
+    if (!f) return 0;
+
+    unsigned char hdr[16];
+    if (fread(hdr, 1, 16, f) != 16 || memcmp(hdr, "FPS1", 4) != 0) {
+        fclose(f);
+        return 0;
+    }
+
+    uint32_t count;
+    memcpy(&count, hdr + 4, 4);
+    if (count == 0 || count > 4096 || sizeof(SpriteEntry) != 128) {
+        fclose(f);
+        return 0;
+    }
+
+    SpriteEntry* entries = (SpriteEntry*)malloc(sizeof(SpriteEntry) * count);
+    if (!entries || fseek(f, 16, SEEK_SET) != 0 ||
+        fread(entries, sizeof(SpriteEntry), count, f) != count) {
+        free(entries);
+        fclose(f);
+        return 0;
+    }
+
+    g_spriteEntries = entries;
+    g_spriteCount   = count;
+    g_spriteFp      = f;
+    g_spriteState   = 1;
+    return 1;
+}
+
+static const SpriteEntry* spriteFind(const char* name)
+{
+    if (!spriteIndexInit()) return NULL;
+    for (uint32_t i = 0; i < g_spriteCount; ++i)
+        if (strcmp(g_spriteEntries[i].name, name) == 0)
+            return &g_spriteEntries[i];
+    return NULL;
+}
+
+typedef struct PngMem {
+    const unsigned char* data;
+    size_t size;
+    size_t pos;
+} PngMem;
+
+static void pngReadMem(png_structp png_ptr, png_bytep out, png_size_t len)
+{
+    PngMem* m = (PngMem*)png_get_io_ptr(png_ptr);
+    if (m->pos + len > m->size)
+        png_error(png_ptr, "sprites.bin: odczyt poza koniec wpisu");
+    memcpy(out, m->data + m->pos, len);
+    m->pos += len;
+}
+
 static int getNextPower2(int width)
 {
 	int b = width;
@@ -47,10 +128,11 @@ static int getNextPower2(int width)
 	return b;
 }
 
-static Image *pngFail(png_structp *p, png_infop *i, FILE *fp)
+static Image *pngFail(png_structp *p, png_infop *i, FILE *fp, unsigned char *mem)
 {
     png_destroy_read_struct(p, i, png_infopp_NULL);
-    fclose(fp);
+    if (fp) fclose(fp);
+    free(mem);
     return NULL;
 }
 
@@ -194,15 +276,32 @@ Image *loadPngFormat(const char *filename, int format)
         return NULL;
     }
 
-    FILE *fp = fopen(filename, "rb");
-    if (!fp) return NULL;
+    const SpriteEntry* sent = spriteFind(filename);
+    unsigned char* volatile memBuf = NULL;
+    PngMem pm = { NULL, 0, 0 };
+    FILE *fp = NULL;
+
+    if (sent && g_spriteFp &&
+        fseek(g_spriteFp, (long)sent->offset, SEEK_SET) == 0) {
+        memBuf = (unsigned char*)malloc(sent->size);
+        if (memBuf &&
+            fread(memBuf, 1, sent->size, g_spriteFp) != sent->size) {
+            free((void*)memBuf);
+            memBuf = NULL;
+        }
+    }
+
+    if (!memBuf) {
+        fp = fopen(filename, "rb");
+        if (!fp) return NULL;
+    }
 
     png_structp png_ptr = png_create_read_struct(PNG_LIBPNG_VER_STRING, NULL, NULL, NULL);
-    if (!png_ptr) { fclose(fp); return NULL; }
+    if (!png_ptr) { if (fp) fclose(fp); free((void*)memBuf); return NULL; }
     png_set_error_fn(png_ptr, (png_voidp)NULL, user_error_fn, user_warning_fn);
 
     png_infop info_ptr = png_create_info_struct(png_ptr);
-    if (!info_ptr) return pngFail(&png_ptr, NULL, fp);
+    if (!info_ptr) return pngFail(&png_ptr, NULL, fp, (unsigned char*)memBuf);
 
     Image *volatile image = NULL;
     Color *volatile out   = NULL;
@@ -213,10 +312,17 @@ Image *loadPngFormat(const char *filename, int format)
     if (setjmp(png_jmpbuf(png_ptr))) {
         LOG("PNG read failed: %s\n", filename);
         pngAbortImage((Image *)image, (Color *)out, bytes);
-        return pngFail(&png_ptr, &info_ptr, fp);
+        return pngFail(&png_ptr, &info_ptr, fp, (unsigned char*)memBuf);
     }
 
-    png_init_io(png_ptr, fp);
+    if (memBuf) {
+        pm.data = memBuf;
+        pm.size = sent->size;
+        pm.pos  = 0;
+        png_set_read_fn(png_ptr, &pm, pngReadMem);
+    } else {
+        png_init_io(png_ptr, fp);
+    }
     png_read_info(png_ptr, info_ptr);
 
     png_uint_32 width, height;
@@ -226,11 +332,11 @@ Image *loadPngFormat(const char *filename, int format)
 
     if (width > 512 || height > 512) {
         LOG("PNG too big: %s\n", filename);
-        return pngFail(&png_ptr, &info_ptr, fp);
+        return pngFail(&png_ptr, &info_ptr, fp, (unsigned char*)memBuf);
     }
     if (interlace_type != PNG_INTERLACE_NONE) {
         LOG("Interlaced PNG not supported: %s\n", filename);
-        return pngFail(&png_ptr, &info_ptr, fp);
+        return pngFail(&png_ptr, &info_ptr, fp, (unsigned char*)memBuf);
     }
 
     png_set_strip_16(png_ptr);
@@ -243,7 +349,7 @@ Image *loadPngFormat(const char *filename, int format)
     png_read_update_info(png_ptr, info_ptr);
 
     image = (Image *)calloc(1, sizeof(Image));
-    if (!image) return pngFail(&png_ptr, &info_ptr, fp);
+    if (!image) return pngFail(&png_ptr, &info_ptr, fp, (unsigned char*)memBuf);
 
     image->format        = format;
     image->imageWidth    = (int)width;
@@ -275,7 +381,7 @@ Image *loadPngFormat(const char *filename, int format)
         if (!out) {
             free(image);
             image = NULL;
-            return pngFail(&png_ptr, &info_ptr, fp);
+            return pngFail(&png_ptr, &info_ptr, fp, (unsigned char*)memBuf);
         }
         imageRamAlloc += (int)bytes;
     }
@@ -316,7 +422,8 @@ Image *loadPngFormat(const char *filename, int format)
 
     Image *result = image;
     png_destroy_read_struct(&png_ptr, &info_ptr, png_infopp_NULL);
-    fclose(fp);
+    if (fp) fclose(fp);
+    free((void*)memBuf);
     return result;
 }
 

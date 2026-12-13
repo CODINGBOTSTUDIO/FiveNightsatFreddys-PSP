@@ -82,6 +82,7 @@ namespace office{
 		void render();
 		void reset();
 		void cancel();
+		bool allowsFreddyMovement();
 	}
 
 	namespace easterEgg {

@@ -35,6 +35,7 @@ namespace animatronic {
     int reloadCams(SceSize args, void* argp);
     void setReload();
     void runAiLoop();
+    void runPoweroutFreddy();
     void unloadMain();
     void finishPendingUnload();
     void initJumpscare();

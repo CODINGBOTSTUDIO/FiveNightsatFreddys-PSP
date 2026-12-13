@@ -25,10 +25,12 @@ namespace ambience{
         void playAmbience();
         void unloadAmbience();
 		void powerDown();
+		void stopAmbience2();
 		void setEarieVolume(int percent);
 
         void loadFanSound();
         void playFanSound();
+        void stopFanSound();
         void unloadFanSound();
 		void setFanVolume(int percent);
     }
@@ -62,6 +64,7 @@ namespace sfx{
         void stopSfx();
 		void stopRandomSfx();
         void unloadSfx();
+		void unloadPoweroutSfx();
 
         void playLightOn();
         void playLightOff();
