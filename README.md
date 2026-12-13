@@ -9,7 +9,7 @@
 
 ~Welcome to your new summer job at Freddy Fazbear's Pizza, where kids and parents alike come for entertainment and food as far as the eye can see!
 
-This page contains a port of Five Nights at Freddy's to the Sony PlayStation®Portable™ (PSP). It runs on almost every PSP™ model - only on 2000, 3000, GO and Street with 64MB of RAM! This port runs on a PSP FAT with 32 MB of RAM, but some textures are missing due to insufficient free memory.
+This page contains a port of Five Nights at Freddy's to the Sony PlayStation®Portable™ (PSP). It runs on almost every PSP™ model - only on 2000, 3000, GO and Street with 64MB of RAM! This port runs on a PSP FAT with 32 MB of RAM, but some textures are missing due to insufficient free memory and the game can crashes randomly.
 
 ## About the port
 FNaF is a game by Scott Cawthon, originally the port was created by BasDEV/FreDEV and is heavily rewritten and modified by me, CODINGBOT_STUDIO!
@@ -75,7 +75,7 @@ Copy folder to ms0:/PSP/GAME/ and launch from Game menu; or open EBOOT.PBP in PP
  
 ## Credits and Special Thanks
 Scott Cawthon (original Five Nights at Freddy's creator), BasDEV/FreDEV (original PSP port author), CODINGBOT_STUDIO (rewrite, re-engineering and ongoing development),
-OSLib / PSPDEV authors, tools/pack_audio.py for the FPK2 packer.
+OSLib MODv2 / PSPDEV authors, tools/pack_audio.py for the FPK2 packer.
 
 !PSP Game Tester (MaxFury-939)!
 
