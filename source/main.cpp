@@ -36,7 +36,7 @@ constexpr int BUF_WIDTH = 512;
 constexpr int SCR_WIDTH = 480;
 constexpr int SCR_HEIGHT = 272;
 
-PSP_MODULE_INFO("FNaF 1 PSP v1.10", 0, 1, 0);
+PSP_MODULE_INFO("FNaF 1 PSP v1.1", 0, 1, 0);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
 PSP_HEAP_SIZE_KB(-1024);
 
@@ -761,6 +761,10 @@ void handleOfficeState(SceCtrlData ctrlData) {
     camera::render::renderUi();
 	camera::buttonBlink::update();
 	camera::iconBlink::update();
+
+	if (sprite::UI::office::monitorButton){
+		drawSpriteAlpha(0, 0, 195, 16, sprite::UI::office::monitorButton, 125, 245, 0);
+	}
 
     power::render::renderPowerLeft();
     power::update::drainConstant();

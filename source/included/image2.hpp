@@ -183,6 +183,7 @@ namespace sprite{
             extern Image *recording;
             extern Image *camMap;
             extern Image *camMap2;
+            extern Image *monitorButton;
             extern Image *mapIcons;
             extern Image *pause;
             extern Image *pauseContinue;

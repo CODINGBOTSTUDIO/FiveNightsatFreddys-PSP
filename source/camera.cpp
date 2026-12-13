@@ -180,10 +180,10 @@ namespace camera{
 			Image* camMapImg = sprite::UI::office::camMap2
 				? (iconBlink::showSelected ? sprite::UI::office::camMap : sprite::UI::office::camMap2)
 				: sprite::UI::office::camMap;
-			drawSpriteAlphaScaled(0, 0, 160, 160, camMapImg, 320, 118, 0, 0.95f);
+			drawSpriteAlphaScaled(0, 0, 160, 160, camMapImg, 320, 118, 0, 0.945f);
 
 			if (camera::recording::visible)
-				drawSpriteAlpha(0, 0, 25, 25, sprite::UI::office::recording, 20, 20, 0);
+				drawSpriteAlphaScaled(0, 0, 25, 25, sprite::UI::office::recording, 20, 20, 0, 0.75f);
 
 			if (whichCamera >= 0 && whichCamera < 11) {
 				static const int camNameWidths[11]  = { 217, 239, 228, 192, 305, 284, 192, 305, 195, 151, 196 };
@@ -202,7 +202,7 @@ namespace camera{
 				const bool selected = (i == whichCamera && buttonBlink::showSelected);
 				Image* img = selected ? sprite::UI::office::camButtonsSelected[whichButton]
 									  : sprite::UI::office::camButtons[i];
-				drawSpriteAlphaScaled(0, 0, 60, 40, img, buttonPositions[i].x, buttonPositions[i].y, 0, 0.4f);
+				drawSpriteAlphaScaled(0, 0, 60, 40, img, buttonPositions[i].x, buttonPositions[i].y, 0, 0.41f);
 			}
 
 			if (menu::cheats::cheat3 && sprite::UI::office::mapIcons){

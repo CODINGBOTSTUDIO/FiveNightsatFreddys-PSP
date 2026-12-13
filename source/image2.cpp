@@ -1073,6 +1073,7 @@ namespace sprite{
             Image *recording = nullptr;
             Image *camMap = nullptr;
             Image *camMap2 = nullptr;
+            Image *monitorButton = nullptr;
             Image *mapIcons = nullptr;
             Image *pause = nullptr;
             Image *pauseContinue = nullptr;
@@ -1088,6 +1089,11 @@ namespace sprite{
 				if (!camMap) LOG("WARNING: failed to load camMap.png\n");
 				camMap2 = loadPng4444("romfs/gfx/office/ui/camera-map2.png");
 				if (!camMap2) LOG("WARNING: failed to load camera-map2.png\n");
+
+				if (!monitorButton) {
+					monitorButton = loadPng4444("romfs/gfx/office/ui/monitor_button.png");
+					if (!monitorButton) LOG("WARNING: failed to load monitor_button.png\n");
+				}
 
 				if (mapIcons) return;
                 mapIcons = loadPng5650("romfs/gfx/office/ui/mapIcons.png");
@@ -1185,6 +1191,8 @@ namespace sprite{
 				camMap = nullptr;
                 freeImage(camMap2);
 				camMap2 = nullptr;
+                freeImage(monitorButton);
+				monitorButton = nullptr;
                 freeImage(mapIcons);
 				mapIcons = nullptr;
                 freeImage(pause);
