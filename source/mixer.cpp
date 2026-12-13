@@ -9,7 +9,8 @@
 #define OUT_RATE       44100
 #define BLOCK          512
 #define MAX_ACTIVE     32
-#define STREAM_FRAMES  32768
+#define STREAM_FRAMES_LOWMEM  8192
+#define STREAM_FRAMES_HIMEM   16384
 #define NAME_LEN       48
 
 namespace {
@@ -20,6 +21,8 @@ static_assert(sizeof(DiskHeader) == 16 && sizeof(Entry) == 64, "layout");
 Entry*   g_entries = nullptr;
 uint32_t g_count   = 0;
 char     g_path[128];
+FILE*    g_audioFile = nullptr;
+SceUID   g_fileSema  = -1;
 
 #define AUDIO_8BIT_FLAG 0x80000000u
 
@@ -44,9 +47,9 @@ inline uint32_t frameBytes(const Entry* e) {
 struct Snd {
     const Entry* e;
     uint8_t*     ram;
-    FILE*        fp;
     uint8_t*     buf;
     uint32_t     bufStart, bufFrames;
+    uint32_t     streamFrames;
     uint32_t     frame, frac, step;
     int          vol;
 	int 		 ch;
@@ -63,6 +66,29 @@ volatile int  g_muted = 0;
 
 inline void lock()   { if (g_sema >= 0) sceKernelWaitSema(g_sema, 1, 0); }
 inline void unlock() { if (g_sema >= 0) sceKernelSignalSema(g_sema, 1); }
+
+inline void flock()   { if (g_fileSema >= 0) sceKernelWaitSema(g_fileSema, 1, 0); }
+inline void funlock() { if (g_fileSema >= 0) sceKernelSignalSema(g_fileSema, 1); }
+
+static bool readArchive(void* dst, size_t size, long offset)
+{
+    if (!g_audioFile || size == 0) return false;
+
+    uint8_t* p = (uint8_t*)dst;
+
+    while (size) {
+        size_t chunk = size > 32768 ? 32768 : size;
+        flock();
+        bool ok = fseek(g_audioFile, offset, SEEK_SET) == 0 &&
+                  fread(p, 1, chunk, g_audioFile) == chunk;
+        funlock();
+        if (!ok) return false;
+        p += chunk;
+        offset += (long)chunk;
+        size -= chunk;
+    }
+    return true;
+}
 
 inline int readSample(const Snd* s, uint32_t frame, uint32_t channel) {
     const Entry* e = s->e;
@@ -108,21 +134,15 @@ bool refill(Snd* s, uint32_t idx) {
     uint32_t fb = frameBytes(e);
     uint32_t n = e->frames - idx;
 
-    if (n > STREAM_FRAMES)
-        n = STREAM_FRAMES;
+    if (n > s->streamFrames)
+        n = s->streamFrames;
 
-    if (fseek(s->fp,
-        (long)(e->offset + idx * fb),
-        SEEK_SET) != 0)
-        return false;
-
-    size_t got = fread(s->buf, fb, n, s->fp);
-
-    if (got == 0)
+    if (!readArchive(s->buf, (size_t)n * fb,
+                     (long)(e->offset + idx * fb)))
         return false;
 
     s->bufStart = idx;
-    s->bufFrames = (uint32_t)got;
+    s->bufFrames = n;
 
     return true;
 }
@@ -195,6 +215,15 @@ int mixerThread(SceSize, void*) {
 
 }
 
+static void mixerAbort() {
+    if (g_thid >= 0)      { sceKernelDeleteThread(g_thid); g_thid = -1; }
+    if (g_hw >= 0)        { sceAudioChRelease(g_hw); g_hw = -1; }
+    if (g_sema >= 0)     { sceKernelDeleteSema(g_sema); g_sema = -1; }
+    if (g_fileSema >= 0) { sceKernelDeleteSema(g_fileSema); g_fileSema = -1; }
+    if (g_audioFile)     { fclose(g_audioFile); g_audioFile = nullptr; }
+    free(g_entries); g_entries = nullptr; g_count = 0;
+}
+
 bool mixerInit(const char* archive) {
     if (g_hw >= 0) return true;
     snprintf(g_path, sizeof(g_path), "%s", archive);
@@ -212,18 +241,20 @@ bool mixerInit(const char* archive) {
         fclose(f);
         return false;
     }
-    fclose(f);
     g_count = h.count;
     for (uint32_t i = 0; i < g_count; ++i) g_entries[i].name[NAME_LEN - 1] = 0;
 
+    g_audioFile = f;
+
     g_sema = sceKernelCreateSema("snd_lock", 0, 1, 1, 0);
+    g_fileSema = sceKernelCreateSema("snd_file", 0, 1, 1, 0);
     g_hw = sceAudioChReserve(PSP_AUDIO_NEXT_CHANNEL, BLOCK, PSP_AUDIO_FORMAT_STEREO);
-    if (g_hw < 0) return false;
+    if (g_hw < 0) { mixerAbort(); return false; }
 
     g_quit = 0;
     g_thid = sceKernelCreateThread("snd_mix", mixerThread, 0x10, 0x10000, PSP_THREAD_ATTR_USER, 0);
-    if (g_thid < 0) return false;
-    sceKernelStartThread(g_thid, 0, 0);
+    if (g_thid < 0) { mixerAbort(); return false; }
+    if (sceKernelStartThread(g_thid, 0, 0) < 0) { mixerAbort(); return false; }
     return true;
 }
 
@@ -231,13 +262,17 @@ void mixerShutdown() {
     if (g_thid >= 0) {
         g_quit = 1;
         SceUInt timeout = 1000 * 1000;
-        sceKernelWaitThreadEnd(g_thid, &timeout);
+        if (sceKernelWaitThreadEnd(g_thid, &timeout) != 0)
+            sceKernelTerminateDeleteThread(g_thid);
         sceKernelDeleteThread(g_thid);
         g_thid = -1;
     }
     if (g_hw >= 0) { sceAudioChRelease(g_hw); g_hw = -1; }
     if (g_sema >= 0) { sceKernelDeleteSema(g_sema); g_sema = -1; }
     free(g_entries); g_entries = nullptr; g_count = 0;
+
+    if (g_audioFile) { fclose(g_audioFile); g_audioFile = nullptr; }
+    if (g_fileSema >= 0) { sceKernelDeleteSema(g_fileSema); g_fileSema = -1; }
 }
 
 Snd* sndLoad(const char* name, bool stream, bool loop) {
@@ -280,26 +315,11 @@ Snd* sndLoad(const char* name, bool stream, bool loop) {
 
     const uint32_t fb = frameBytes(e);
 
-    FILE* fp = fopen(g_path, "rb");
-
-    if (!fp) {
-        free(s);
-        return nullptr;
-    }
-
     if (stream) {
-        s->fp = fp;
+        s->streamFrames = mixerIsLowMem() ? STREAM_FRAMES_LOWMEM : STREAM_FRAMES_HIMEM;
+        s->buf = (uint8_t*)malloc((size_t)s->streamFrames * fb);
 
-        s->buf = (uint8_t*)malloc(STREAM_FRAMES * fb);
-
-        if (!s->buf) {
-            fclose(fp);
-            free(s);
-            return nullptr;
-        }
-
-        if (!refill(s, 0)) {
-            fclose(fp);
+        if (!s->buf || !refill(s, 0)) {
             free(s->buf);
             free(s);
             return nullptr;
@@ -307,9 +327,7 @@ Snd* sndLoad(const char* name, bool stream, bool loop) {
     } else {
         s->ram = (uint8_t*)malloc((size_t)e->frames * fb);
 
-        bool ok = s->ram && fseek(fp, (long)e->offset, SEEK_SET) == 0 && fread(s->ram, fb, e->frames, fp) == e->frames;
-
-        fclose(fp);
+        bool ok = s->ram && readArchive(s->ram, (size_t)e->frames * fb, (long)e->offset);
 
         if (!ok) {
             free(s->ram);
@@ -330,7 +348,6 @@ void sndFree(Snd* s) {
     lock();
     deactivate(s);
     unlock();
-    if (s->fp) fclose(s->fp);
     free(s->stream ? s->buf : s->ram);
     free(s);
 }

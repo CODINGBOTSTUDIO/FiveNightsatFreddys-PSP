@@ -1124,7 +1124,7 @@ namespace sprite{
 					"romfs/gfx/office/ui/cam-names/SupplyCloset.png",
 					"romfs/gfx/office/ui/cam-names/E-Hall.png",
 					"romfs/gfx/office/ui/cam-names/E-Hall-corner.png",
-					"romfs/gfx/office/ui/cam-names/BackStage.png",
+					"romfs/gfx/office/ui/cam-names/Backstage.png",
 					"romfs/gfx/office/ui/cam-names/Kitchen.png",
 					"romfs/gfx/office/ui/cam-names/Restrooms.png"
 				};
