@@ -11,7 +11,6 @@ namespace state{
     Flag isOffice(Id::Office);
     Flag isCustomNight(Id::CustomNight);
     Flag isSixAm(Id::SixAm);
-    Flag isPowerOut(Id::PowerOut);
     Flag isDead(Id::Dead);
     Flag isEnding(Id::Ending);
     Flag isJumpscare(Id::Jumpscare);

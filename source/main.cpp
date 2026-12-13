@@ -20,7 +20,6 @@
 #include "included/dead.hpp"
 #include "included/ending.hpp"
 #include "included/jumpscare.hpp"
-#include "included/powerout.hpp"
 #include "included/image.h"
 #include "included/graphics.h"
 
@@ -260,7 +259,6 @@ void resetMain(){
 		nightload::reset();
         sixam::reset();
         jumpscare::reset();
-        powerout::reset();
         newspaper::reset();
         dead::reset();
         customnight::reset();
@@ -962,13 +960,6 @@ void handleSixAmState(){
     resetMain();
 }
 
-void handlePoweroutState(){
-    powerout::render::renderPowerout();
-    powerout::animate::animatePowerOut();
-
-    resetMain();
-}
-
 void handleJumpscareState(){
     animatronic::finishPendingUnload();
 	jumpscare::render::renderJumpscare();
@@ -1045,9 +1036,6 @@ void handleState(SceCtrlData ctrlData){
     }
     else if (state::isSixAm){
         handleSixAmState();
-    }
-    else if (state::isPowerOut){
-        handlePoweroutState();
     }
     else if (state::isJumpscare){
         handleJumpscareState();

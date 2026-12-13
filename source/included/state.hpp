@@ -23,5 +23,5 @@ namespace state{
     };
 
     extern Flag isWarning, isMenu, isNewspaper, isNightinfo, isNightload, isOffice,
-                isCustomNight, isSixAm, isPowerOut, isDead, isEnding, isJumpscare, isRare;
+                isCustomNight, isSixAm, isDead, isEnding, isJumpscare, isRare;
 }
