@@ -64,6 +64,7 @@ Light == Cross;
 Open/Close Camera == Triangle;
 Mute Call == Square;
 Pause Game == Select;
+Debug Mode == L + R;
 
 ## Building
 Requires [PSPDEV](https://github.com/pspdev/pspdev/) PSP SDK on PATH:
