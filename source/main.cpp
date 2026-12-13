@@ -46,7 +46,7 @@ static size_t guMemoryUsed = 0;
 static const size_t GU_MEMORY_LIMIT = 32 * 1024;
 
 // ---- debug ----
-static bool guDebugOn = true;
+static bool guDebugOn = false;
 static int dbgSelectPrev = 0;
 static Image* dbgFont = nullptr;
 
@@ -1076,7 +1076,7 @@ auto main() -> int {
 
         handleState(ctrlData);
 
-        int sel = (ctrlData.Buttons & PSP_CTRL_SELECT) ? 1 : 0;
+        int sel = ((ctrlData.Buttons & PSP_CTRL_LTRIGGER) && (ctrlData.Buttons & PSP_CTRL_RTRIGGER)) ? 1 : 0;
         if (sel && !dbgSelectPrev) guDebugOn = !guDebugOn;
         dbgSelectPrev = sel;
 
