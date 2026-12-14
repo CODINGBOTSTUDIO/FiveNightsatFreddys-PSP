@@ -196,16 +196,6 @@ void InitGU()
     sceGuEnable(GU_TEXTURE_2D);
 
     // -----------------------------------------
-    // Camera and projection
-    // -----------------------------------------
-    sceGumMatrixMode(GU_PROJECTION);
-    sceGumLoadIdentity();
-    sceGumPerspective(70.0f, 16.0f / 9.0f, 0.5f, 1000.0f);
-
-    sceGumMatrixMode(GU_VIEW);
-    sceGumLoadIdentity();
-
-    // -----------------------------------------
     // Finish initialization
     // -----------------------------------------
     sceGuFinish();

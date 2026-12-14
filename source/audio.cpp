@@ -29,7 +29,7 @@ namespace music{
 
         void loadMenuMusic(){
 			if (menuMusic) return;
-            menuMusic = loadWav("romfs/music/menu/music.wav", false, true);
+            menuMusic = loadWav("romfs/music/menu/music.wav", true, true);
         }
         void playMenuMusic(){
             if (!menuMusic) return;

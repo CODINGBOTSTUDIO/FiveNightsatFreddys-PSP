@@ -64,6 +64,8 @@ Image *loadPng(const char *filename);
 Image *loadPng5650(const char *filename);
 Image *loadPng5551(const char *filename);
 Image *loadPng4444(const char *filename);
+Image *loadPngT4(const char *filename);
+Image *loadPngT8(const char *filename);
 void freeImage(Image *image);
 void resetVRam();
 void reportVRam();

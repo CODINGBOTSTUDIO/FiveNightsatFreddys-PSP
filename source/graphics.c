@@ -7,6 +7,9 @@
 static Image *lastTexImage = NULL;
 static int lastTexFunc = -1;
 static unsigned int lastTexGen = 0;
+static const void *lastClut = NULL;
+static Image *lastClutImage = NULL;
+static int clutModeReady = 0;
 
 static void drawSpriteCore(int sx, int sy, int width, int height, Image* source, int dx, int dy, int alpha, float scale, int texFunc)
 {
@@ -27,6 +30,18 @@ static void drawSpriteCore(int sx, int sy, int width, int height, Image* source,
         float u = 1.0f / (float)source->textureWidth;
         float v = 1.0f / (float)source->textureHeight;
         sceGuTexScale(u, v);
+
+        if (source->palette) {
+            if (!clutModeReady) {
+                sceGuClutMode(GU_PSM_8888, 0, 0xff, 0);
+                clutModeReady = 1;
+            }
+            if (source->palette != lastClut || source != lastClutImage) {
+                lastClut = source->palette;
+                lastClutImage = source;
+                sceGuClutLoad(source->format == GU_PSM_T8 ? 32 : 2, source->palette);
+            }
+        }
     }
 
     struct BlitVertexAlpha {

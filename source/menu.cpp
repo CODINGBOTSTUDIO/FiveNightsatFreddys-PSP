@@ -398,7 +398,6 @@ namespace menu{
             sprite::UI::customnight::loadArrows();
             sprite::UI::customnight::loadText();
             sprite::UI::customnight::loadNames();
-            sprite::UI::customnight::loadGoldenFreddy();
 
             state::isCustomNight = true;
         }

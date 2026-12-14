@@ -139,6 +139,7 @@ namespace customnight{
 			sprite::UI::customnight::unloadArrows();
 			sprite::UI::customnight::unloadText();
 			sprite::UI::customnight::unloadNames();
+			sprite::UI::customnight::unloadGoldenFreddy();
 		}
 
 		void create(){
@@ -152,9 +153,9 @@ namespace customnight{
 			if (f == 1 && b == 9 && c == 8 && x == 7){
 				mustCrash = true;
 				crashDelay = 300;
+				unloadScreen();
 				sprite::UI::customnight::loadGoldenFreddy();
 				sfx::jumpscare::loadJumpscare2Sound();
-				unloadScreen();
 				sfx::jumpscare::playJumpscare2Sound();
 			}
 			else{

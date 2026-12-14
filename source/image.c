@@ -38,7 +38,6 @@ void freeVRam(void *address, int length);
 
 extern Image *vimage[64];
 
-/* Archiwum sprites.bin (format FPS1) - patrz tools/pack_sprites.py */
 #pragma pack(push, 1)
 typedef struct SpriteEntry {
     char     name[96];
@@ -56,7 +55,7 @@ typedef struct SpriteEntry {
 static SpriteEntry* g_spriteEntries = NULL;
 static uint32_t     g_spriteCount   = 0;
 static FILE*        g_spriteFp      = NULL;
-static int          g_spriteState   = 0; /* 0=nie probowano, 1=ok, -1=blad */
+static int          g_spriteState   = 0;
 
 static int spriteIndexInit(void)
 {
@@ -152,6 +151,8 @@ static void user_error_fn(png_structp png_ptr, png_const_charp error_msg)
 
 static void pngAbortImage(Image *image, Color *out, size_t bytes)
 {
+    if (image && image->palette)
+        free(image->palette);
     if (out) {
         if (image && image->vram) {
             int i;
@@ -214,12 +215,18 @@ static unsigned short colorTo4444(Color c)
 
 static size_t getImageDataBytes(const Image *image)
 {
+    int bufferHeight = getSwizzleHeight(image->imageHeight);
+
+    if (image->format == GU_PSM_T4)
+        return ((size_t)image->textureWidth / 2) * (size_t)bufferHeight;
+
+    if (image->format == GU_PSM_T8)
+        return (size_t)image->textureWidth * (size_t)bufferHeight;
+
     int bpp = getImageBytesPerPixel(image->format);
 
     if (bpp == 0)
         return 0;
-
-    int bufferHeight = getSwizzleHeight(image->imageHeight);
 
     return (size_t)image->textureWidth * (size_t)bufferHeight * (size_t)bpp;
 }
@@ -271,7 +278,9 @@ Image *newImage(int width, int height)
 Image *loadPngFormat(const char *filename, int format)
 {
     int bpp = getImageBytesPerPixel(format);
-    if (bpp == 0) {
+    const int isT4 = (format == GU_PSM_T4);
+    const int isT8 = (format == GU_PSM_T8);
+    if (bpp == 0 && !isT4 && !isT8) {
         LOG("Unsupported PNG texture format: %d\n", format);
         return NULL;
     }
@@ -306,6 +315,10 @@ Image *loadPngFormat(const char *filename, int format)
     Image *volatile image = NULL;
     Color *volatile out   = NULL;
     volatile size_t bytes = 0;
+
+    volatile unsigned int pal[256];
+    volatile int palCount = 1;
+    pal[0] = 0;
 
     unsigned int pngLine[512];
 
@@ -356,11 +369,18 @@ Image *loadPngFormat(const char *filename, int format)
     image->imageHeight   = (int)height;
     image->textureWidth  = getNextPower2((int)width);
     if (image->textureWidth < 8) image->textureWidth = 8;
+    if (isT4 && image->textureWidth < 32) image->textureWidth = 32;
+    if (isT8 && image->textureWidth < 16) image->textureWidth = 16;
     image->textureHeight = getNextPower2((int)height);
     snprintf(image->filename, sizeof(image->filename), "%s", filename);
 
     int bufferHeight = getSwizzleHeight(image->imageHeight);
-    bytes = align16Size((size_t)image->textureWidth * bufferHeight * bpp);
+    if (isT4)
+        bytes = align16Size(((size_t)image->textureWidth / 2) * (size_t)bufferHeight);
+    else if (isT8)
+        bytes = align16Size((size_t)image->textureWidth * (size_t)bufferHeight);
+    else
+        bytes = align16Size((size_t)image->textureWidth * bufferHeight * bpp);
 
     if (swizzleToVRam) {
         out = (Color *)allocVRam((int)bytes);
@@ -393,7 +413,32 @@ Image *loadPngFormat(const char *filename, int format)
     for (y = 0; y < (int)height; y++) {
         png_read_row(png_ptr, (png_bytep)pngLine, png_bytep_NULL);
 
-        if (bpp == 4) {
+        if (isT4 || isT8) {
+            const int blockPixW = isT4 ? 32 : 16;
+            const int palMax = isT4 ? 16 : 256;
+            const int blocksPerRow = image->textureWidth / blockPixW;
+            unsigned char *outb = (unsigned char *)out;
+            for (x = 0; x < (int)width; x++) {
+                unsigned int c = pngLine[x];
+                int idx = -1;
+                for (int k = 0; k < palCount; k++)
+                    if (pal[k] == c) { idx = k; break; }
+                if (idx < 0) {
+                    if (palCount >= palMax)
+                        png_error(png_ptr, "palette: too many colors");
+                    pal[palCount] = c;
+                    idx = palCount++;
+                }
+                size_t off = ((size_t)((y >> 3) * blocksPerRow + (x / blockPixW))) * 128
+                           + (size_t)(y & 7) * 16 + (size_t)((x % blockPixW) >> (isT4 ? 1 : 0));
+                if (isT4) {
+                    if (x & 1) outb[off] |= (unsigned char)(idx << 4);
+                    else       outb[off] |= (unsigned char)idx;
+                } else {
+                    outb[off] = (unsigned char)idx;
+                }
+            }
+        } else if (bpp == 4) {
             unsigned int *dst = (unsigned int *)out
                               + (size_t)(y >> 3) * rowBlocks * 32 + (y & 7) * 4;
             for (x = 0; x < (int)width; x++)
@@ -411,9 +456,20 @@ Image *loadPngFormat(const char *filename, int format)
         }
     }
 
+    if (isT4 || isT8) {
+        const int palMax = isT4 ? 16 : 256;
+        image->palette = (Color *)memalign(16, palMax * sizeof(Color));
+        if (!image->palette)
+            png_error(png_ptr, "palette: alloc failed");
+        memset(image->palette, 0, palMax * sizeof(Color));
+        memcpy(image->palette, (const void *)pal, (size_t)(int)palCount * sizeof(unsigned int));
+    }
+
 #ifdef _PSP
     if (!image->vram)
         sceKernelDcacheWritebackRange(out, bytes);
+    if ((isT4 || isT8) && image->palette)
+        sceKernelDcacheWritebackRange(image->palette, (isT4 ? 16 : 256) * sizeof(Color));
 #endif
 
     image->data = out;
@@ -447,12 +503,27 @@ Image *loadPng4444(const char *filename)
     return loadPngFormat( filename, GU_PSM_4444);
 }
 
+Image *loadPngT4(const char *filename)
+{
+    return loadPngFormat( filename, GU_PSM_T4);
+}
+
+Image *loadPngT8(const char *filename)
+{
+    return loadPngFormat( filename, GU_PSM_T8);
+}
+
 
 Image *vimage[64];
 
 void freeImage(Image *image)
 {
     if (!image) return;
+
+    if (image->palette) {
+        free(image->palette);
+        image->palette = NULL;
+    }
 
     if (image->data) {
         size_t bytes = align16Size(getImageDataBytes(image));
