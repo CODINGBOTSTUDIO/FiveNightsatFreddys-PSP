@@ -79,8 +79,7 @@ static bool readArchive(void* dst, size_t size, long offset)
     while (size) {
         size_t chunk = size > 32768 ? 32768 : size;
         flock();
-        bool ok = fseek(g_audioFile, offset, SEEK_SET) == 0 &&
-                  fread(p, 1, chunk, g_audioFile) == chunk;
+        bool ok = fseek(g_audioFile, offset, SEEK_SET) == 0 && fread(p, 1, chunk, g_audioFile) == chunk;
         funlock();
         if (!ok) return false;
         p += chunk;
@@ -412,16 +411,17 @@ static void detectLowMem() {
         head = next;
     }
 
+    const int stillFreeMB = (int)(sceKernelTotalFreeMemSize() / (1024u * 1024u));
+
 #ifdef FORCE_LOWMEM
     g_lowMem = true;
 #elif defined(FORCE_HIMEM)
     g_lowMem = false;
 #else
-    g_lowMem = (n < THRESHOLD_MB);
+    g_lowMem = (n < THRESHOLD_MB) || ((n + stillFreeMB) < THRESHOLD_MB);
 #endif
 
-    printf("audio: dostepne bloki %d MB -> %s\n", n,
-           g_lowMem ? "tryb 32 MB (audio_fat.bin)" : "tryb 64 MB (audio.bin)");
+    printf("audio: bloki %d MB + wolne %d MB -> %s\n", n, stillFreeMB, g_lowMem ? "tryb 32 MB (audio_fat.bin)" : "tryb 64 MB (audio.bin)");
 }
 
 bool mixerInitAuto() {
