@@ -199,6 +199,17 @@ namespace animatronic{
         return 0;
     }
 
+    void waitForCamReload(){
+        u64 start;
+        sceRtcGetCurrentTick(&start);
+        u64 now;
+        while (reloadThreadAlive){
+            sceRtcGetCurrentTick(&now);
+            if (now - start > 10000000ULL) break;
+            sceKernelDelayThread(1000);
+        }
+    }
+
     void setReload(){
         if (jumpscaring || office::blackout::active) return;
 		if (!reloaded){ reloadRequested = true; return; }

@@ -1,22 +1,31 @@
 #include "included/audio.hpp"
 #include <psprtc.h>
 
-#define CH_LOOP_MUSIC   	0
-#define CH_PHONE        	1
-#define CH_FAN          	2
-#define CH_POWEROUT 		2
+#define CH_MUSIC        	0
+#define CH_FAN          	1
+#define CH_AMBIENCE    		2
 #define CH_BUZZ         	3
-#define CH_KITCHEN         	4
-#define CH_CAMERA       	5
-#define CH_ANIMATRONIC 	 	6
-#define CH_CIRCUS      	 	7
-#define CH_FOXYSONG      	7
-#define CH_ERROR        	3
-#define CH_BREATH         	6
-#define CH_HALLUCINATION	7
-#define CH_AMBIENCE    		8
-#define CH_AMBIENCE2   		9
-#define CH_EARIE      		10
+#define CH_DOOR         	4
+#define CH_GARBLE       	5
+#define CH_CAM_CLOSE   		6
+#define CH_CAM_OPEN   	 	7
+#define CH_STEPS        	8
+#define CH_SCREECH    	 	9
+#define CH_KITCHEN        	10
+#define CH_ERROR        	12
+#define CH_PIRATE     	 	13
+#define CH_BREATH       	14
+#define CH_CIRCUS      		15
+#define CH_FREDDY      		16
+#define CH_EARIE       		18
+#define CH_PHONE       		19
+#define CH_KNOCK       		20	
+#define CH_ROBOT       		21
+#define CH_MUSICBOX    		22
+#define CH_FREDDY_STEPS 	24
+#define CH_HONK        		26
+#define CH_MENU_MOVE   		28
+#define CH_MENU_STATIC 		29
 
 static Snd* loadWav(const char* path, bool stream = false, bool loop = false){ return sndLoad(path, stream, loop); }
 static void playOn(Snd* s, int ch){ sndPlay(s, ch); }
@@ -35,7 +44,7 @@ namespace music{
             if (!menuMusic) return;
 
 			sndSetLoop(menuMusic, 1);
-			playOn(menuMusic, 0);
+			playOn(menuMusic, CH_MUSIC);
 		}
         void unloadMenuMusic(){
             freeSound(menuMusic);
@@ -52,7 +61,7 @@ namespace music{
         }
         void playEndingSong(){
 			if (!endingSong) return;
-            playOn(endingSong, 0);
+            playOn(endingSong, CH_MUSIC);
         }
         void stopEndingSong(){
 			if (!endingSong) return;
@@ -74,7 +83,9 @@ namespace ambience{
         void loadAmbience(){
 			if (coldPresc) return;
 			coldPresc = loadWav("romfs/ambience/office/coldPresc.wav", true, true);
+			if (ambience2) return;
 			ambience2 = loadWav("romfs/ambience/office/ambience2.wav", true, true);
+			if (earie) return;
 			earie     = loadWav("romfs/ambience/office/earie.wav", true, true);
 		}
         void playAmbience(){
@@ -102,7 +113,7 @@ namespace ambience{
 			if (ambience2){
 				sndSetLoop(ambience2, 1);
 				setVolumePercent(ambience2, 50);
-				playOn(ambience2, CH_AMBIENCE2);
+				playOn(ambience2, CH_AMBIENCE);
 			}
 		}
 
@@ -159,7 +170,7 @@ namespace call {
     void playPhoneCalls() {
         int nightIndex = save::whichNight - 1;
         if (nightIndex >= 0 && nightIndex < 5 && phoneCalls[nightIndex] != nullptr) {
-            playOn(phoneCalls[nightIndex], 1);
+            playOn(phoneCalls[nightIndex], CH_PHONE);
 
             if (phoneCallStartTick == 0) {
                 sceRtcGetCurrentTick(&phoneCallStartTick);
@@ -230,7 +241,7 @@ namespace sfx{
 
 		void playMenuMove() {
 			if (!menuMove) return;
-			playOn(menuMove, 2);
+			playOn(menuMove, CH_MENU_MOVE);
 		}
 
 		void loadStaticSound() {
@@ -240,7 +251,7 @@ namespace sfx{
 
 		void playStaticSound() {
 			if (!staticSound) return;
-			playOn(staticSound, 3);
+			playOn(staticSound, CH_MENU_STATIC);
 		}
 
 		void unloadStaticSound() {
@@ -323,7 +334,6 @@ namespace sfx{
 			}
 		}
         void stopSfx(){
-
             unloadSfx();
         }
 		void stopRandomSfx(){
@@ -361,24 +371,24 @@ namespace sfx{
 
         void playDoor(){
 			if (!door) return;
-            playOn(door, CH_BUZZ);
+            playOn(door, CH_DOOR);
         }
 
         void playCamOpen(){
 			if (!camera[0]) return;
-            playOn(camera[0], CH_CAMERA);
+            playOn(camera[0], CH_CAM_OPEN);
         }
         void playCamClose(){
 			if (!camera[1]) return;
-            playOn(camera[1], CH_CAMERA);
+            playOn(camera[1], CH_CAM_CLOSE);
         }
         void playSwitch(){
 			if (!switchCam) return;
-            playOn(switchCam, CH_BUZZ);
+            playOn(switchCam, CH_SCREECH);
         }
 		void playGarble(){
 			Snd* g = garble[mixerIsLowMem() ? 0 : rand() % 3];
-			if (g) playOn(g, CH_CAMERA);
+			if (g) playOn(g, CH_GARBLE);
 		}
 
         void playFreddyMove(int laughPercent, int stepsPercent){
@@ -391,25 +401,25 @@ namespace sfx{
 			Snd* l = laugh[pick[rand() % n]];
 			if (l && !sndPlaying(l)){
 				setVolumePercent(l, laughPercent);
-				playOn(l, CH_ANIMATRONIC);
+				playOn(l, CH_FREDDY);
 			}
 			if (freddySteps){
 				setVolumePercent(freddySteps, stepsPercent);
-				playOn(freddySteps, CH_ANIMATRONIC);
+				playOn(freddySteps, CH_FREDDY_STEPS);
 			}
 		}
 		void playGoldenFreddyLaugh(){
 			if (!laugh[3]) return;
-			playOn(laugh[3], CH_ANIMATRONIC);
+			playOn(laugh[3], CH_FREDDY);
 		}
         void playWalk(){
 			if (!walk) return;
-            playOn(walk, CH_ANIMATRONIC);
+            playOn(walk, CH_STEPS);
         }
 		void playSteps(int percent){
 			if (!walk) return;
 			setVolumePercent(walk, percent);
-			playOn(walk, CH_ANIMATRONIC);
+			playOn(walk, CH_STEPS);
 		}
 		void stopWalk(){
 			if (!walk) return;
@@ -438,7 +448,7 @@ namespace sfx{
 		void playKitchenMusic(){
 			if (!kitchenMusic) return;
 			sndSetLoop(kitchenMusic, 1);
-			playOn(kitchenMusic, CH_KITCHEN);
+			playOn(kitchenMusic, CH_MUSICBOX);
 		}
 		void setKitchenMusicVolume(int percent){
 			if (kitchenMusic) setVolumePercent(kitchenMusic, percent);
@@ -451,21 +461,21 @@ namespace sfx{
 		}
         void playScare(){
 			if (!scare) return;
-            playOn(scare, CH_ANIMATRONIC);
+            playOn(scare, CH_SCREECH);
         }
 
         void playRun(){
 			if (!run) return;
-            playOn(run, CH_ANIMATRONIC);
+            playOn(run, CH_FREDDY);
         }
         void playKnock(){
 			if (!knock) return;
 			setVolumePercent(knock, 10 + rand() % 40);
-			playOn(knock, CH_ANIMATRONIC);
+			playOn(knock, CH_KNOCK);
 		}
 		void playKnock2(){
 			if (!knock2) return;
-            playOn(knock2, CH_ANIMATRONIC);
+            playOn(knock2, CH_SCREECH);
         }
 
 		void playCircusOrgan(int percent){
@@ -479,7 +489,7 @@ namespace sfx{
 		void playPirateSong(int percent){
             if (!pirateSong) return;
 			sndSetVolume(pirateSong, percent);
-			playOn(pirateSong, CH_FOXYSONG);
+			playOn(pirateSong, CH_PIRATE);
 		}
 		void setPirateVolume(int percent){
 			if (pirateSong) setVolumePercent(pirateSong, percent);
@@ -490,7 +500,7 @@ namespace sfx{
 
 		void playPowerout(){
 			if (!powerout) return;
-			playOn(powerout, CH_POWEROUT);
+			playOn(powerout, CH_FAN);
 		}
 
 		void stopPowerout(){
@@ -504,7 +514,7 @@ namespace sfx{
         }
 		void playHonk(){
 			if (!honk) return;
-			playOn(honk, CH_BUZZ);
+			playOn(honk, CH_HONK);
 		}
 
 		void playRobotVoice(){
@@ -512,7 +522,7 @@ namespace sfx{
 			whisperOwns = false;
 			setVolumePercent(robotVoice, 100);
 			sndPause(robotVoice, 0);
-			sndPlay(robotVoice, CH_HALLUCINATION);
+			sndPlay(robotVoice, CH_ROBOT);
 			sndSetLoop(robotVoice, 1);
 		}
 
@@ -532,7 +542,7 @@ namespace sfx{
 			if (!whisperOwns || !sndPlaying(robotVoice)){
 				sndSetLoop(robotVoice, 1);
 				sndPause(robotVoice, 0);
-				playOn(robotVoice, CH_HALLUCINATION);
+				playOn(robotVoice, CH_ROBOT);
 				whisperOwns = true;
 			}
 		}
@@ -572,7 +582,7 @@ namespace sfx{
 
         void playSixAm(){
 			if (!chimes) return;
-            playOn(chimes, 0);
+            playOn(chimes, CH_MUSIC);
         }
     }
 
@@ -587,7 +597,7 @@ namespace sfx{
         }
         void playJumpscareSound(){
 			if (!jumpscare) return;
-            playOn(jumpscare, 0);
+            playOn(jumpscare, CH_MUSIC);
         }
         void unloadJumpscareSound(){
             freeSound(jumpscare);
@@ -599,7 +609,7 @@ namespace sfx{
         }
         void playJumpscare2Sound(){
 			if (!jumpscare2) return;
-            playOn(jumpscare2, 0);
+            playOn(jumpscare2, CH_MUSIC);
         }
         void unloadJumpscare2Sound(){
             freeSound(jumpscare2);
@@ -611,7 +621,7 @@ namespace sfx{
         }
         void playDeadSound(){
 			if (!dead) return;
-            playOn(dead, 0);
+            playOn(dead, CH_MUSIC);
         }
         void unloadDeadSound(){
             freeSound(dead);

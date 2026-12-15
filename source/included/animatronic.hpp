@@ -38,6 +38,7 @@ namespace animatronic {
     void runPoweroutFreddy();
     void unloadMain();
     void finishPendingUnload();
+    void waitForCamReload();
     void initJumpscare();
 	void checkDoorAttacksOnCamClose();
 

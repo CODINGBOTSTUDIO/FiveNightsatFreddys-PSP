@@ -204,6 +204,7 @@ namespace sprite{
 
             void loadCams(int viewCam);
             void unloadCams();
+			void drainCamPendingFrees();
 			bool preloadCamsStep(int maxImages);
 			bool camsPreloaded();
 			void setCamCacheMode(bool baseOnly);
