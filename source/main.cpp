@@ -569,7 +569,6 @@ static bool pauseActive = false;
 static int pauseDebounce = 0;
 
 void handleOfficeState(SceCtrlData ctrlData) {
-	sprite::UI::office::drainCamPendingFrees();
 	if (office::clickCooldown > 0) office::clickCooldown -= 1;
 
 	if (office::blackout::active) {
@@ -1045,7 +1044,6 @@ void handleState(SceCtrlData ctrlData){
 auto main() -> int {
     SceCtrlData ctrlData;
 
-    mixerDetectLowMem();
     initEngine();
     initGame();
 

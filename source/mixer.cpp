@@ -549,7 +549,6 @@ void sndSetVolume(Snd* s, int percent) {
 bool sndPlaying(Snd* s) { return s && s->active; }
 
 static bool g_lowMem = false;
-static bool g_lowMemDetected = false;
 
 bool mixerIsLowMem() { return g_lowMem; }
 
@@ -586,14 +585,8 @@ static void detectLowMem() {
     printf("audio: bloki %d MB + wolne %d MB -> %s\n", n, stillFreeMB, g_lowMem ? "tryb 32 MB (audio_fat.bin)" : "tryb 64 MB (audio.bin)");
 }
 
-void mixerDetectLowMem() {
-    if (g_lowMemDetected) return;
-    g_lowMemDetected = true;
-    detectLowMem();
-}
-
 bool mixerInitAuto() {
-    mixerDetectLowMem();
+    detectLowMem();
 
     if (g_lowMem)
         return mixerInit("romfs/audio_fat.bin");

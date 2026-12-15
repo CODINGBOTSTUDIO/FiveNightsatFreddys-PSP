@@ -849,26 +849,6 @@ namespace sprite{
 				return !camBaseOnly || path.find("/animatronic/") == std::string::npos;
 			}
 
-			static Image* camPendingFree[512];
-			static volatile int camPendingFreeCount = 0;
-
-			static void camDeferFree(Image* img){
-				if (!img) return;
-				int i = camPendingFreeCount;
-				if (i < 512) {
-					camPendingFree[i] = img;
-					camPendingFreeCount = i + 1;
-				} else {
-					freeImage(img);
-				}
-			}
-
-			void drainCamPendingFrees(){
-				int n = camPendingFreeCount;
-				camPendingFreeCount = 0;
-				for (int i = 0; i < n; i++) freeImage(camPendingFree[i]);
-			}
-
 			static void camSlotSet(int i, bool right, const std::string& path){
 				Image** slot = right ? &camsRight[i] : &cams[i];
 				bool* owned = right ? &camsRightOwned[i] : &camsOwned[i];
@@ -891,7 +871,7 @@ namespace sprite{
 				*owned = own;
 				*cur = path;
 
-				if (oldOwned && old) camDeferFree(old);
+				if (oldOwned && old) freeImage(old);
 			}
 
 			bool preloadCamsStep(int maxImages){
@@ -1069,7 +1049,6 @@ namespace sprite{
             }
 
             void unloadCams(){
-				drainCamPendingFrees();
 				for (int i = 0; i < 11; i++) {
 					if (camsOwned[i] && cams[i]) freeImage(cams[i]);
 					if (camsRightOwned[i] && camsRight[i]) freeImage(camsRight[i]);

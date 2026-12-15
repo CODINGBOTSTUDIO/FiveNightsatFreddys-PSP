@@ -4,7 +4,6 @@ struct Snd;
 
 bool mixerInitAuto();
 bool mixerIsLowMem();
-void mixerDetectLowMem();
 
 bool mixerInit(const char* archive = "romfs/audio.bin");
 void mixerShutdown();
