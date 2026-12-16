@@ -166,6 +166,7 @@ namespace sprite{
             void unloadCamFlip();
 
             extern Image *foxyRun[14];
+            extern Image *foxyRunRight[14];
             extern int foxyRunFrame;
             extern bool foxyRunWanted;
             extern bool foxyRunLoaded;

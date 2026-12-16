@@ -695,6 +695,7 @@ namespace sprite{
             }
 
             Image *foxyRun[14] = {nullptr};
+            Image *foxyRunRight[14] = {nullptr};
             bool foxyRunLoaded = false;
             int foxyRunFrame = -1;
             bool foxyRunWanted = false;
@@ -724,6 +725,16 @@ namespace sprite{
 						LOG("WARNING: failed to load %s\n", foxyRunPaths[i]);
 					}
 				}
+				for (int i = 8; i <= 12; i++) {
+					if (foxyRunRight[i]) continue;
+					char rightPath[96];
+					snprintf(rightPath, sizeof(rightPath),
+						"romfs/gfx/office/camera/animatronic/cam2a/foxyrun/%d-r.png", i);
+					foxyRunRight[i] = loadPng5650(rightPath);
+					if (!foxyRunRight[i]) {
+						LOG("WARNING: failed to load %s\n", rightPath);
+					}
+				}
 				foxyRunLoaded = true;
             }
 
@@ -731,6 +742,8 @@ namespace sprite{
                 for (int i = 0; i < 14; i++) {
                     freeImage(foxyRun[i]);
                     foxyRun[i] = nullptr;
+                    freeImage(foxyRunRight[i]);
+                    foxyRunRight[i] = nullptr;
                 }
 				foxyRunLoaded = false;
 				foxyRunFrame = -1;

@@ -153,9 +153,12 @@ namespace camera{
 			}
 
 			if (whichCamera == 3 && sprite::UI::office::foxyRunFrame >= 0){
-				Image* fr = sprite::UI::office::foxyRun[sprite::UI::office::foxyRunFrame];
+				const int f = sprite::UI::office::foxyRunFrame;
+				Image* fr = sprite::UI::office::foxyRun[f];
 				if (fr){
-					drawSpriteAlpha(0, 0, 480, 272, fr, 0, 0, 0);
+					Image* frr = sprite::UI::office::foxyRunRight[f];
+					if (!frr) frr = sprite::UI::office::camsRight[whichCamera];
+					pan::draw(fr, frr);
 					return;
 				}
 			}
