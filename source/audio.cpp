@@ -81,12 +81,9 @@ namespace ambience{
 		static Snd* fan = nullptr;
 
         void loadAmbience(){
-			if (coldPresc) return;
-			coldPresc = loadWav("romfs/ambience/office/coldPresc.wav", true, true);
-			if (ambience2) return;
-			ambience2 = loadWav("romfs/ambience/office/ambience2.wav", true, true);
-			if (earie) return;
-			earie     = loadWav("romfs/ambience/office/earie.wav", true, true);
+			if (!coldPresc) coldPresc = loadWav("romfs/ambience/office/coldPresc.wav", true, true);
+			if (!ambience2) ambience2 = loadWav("romfs/ambience/office/ambience2.wav", true, true);
+			if (!earie)     earie     = loadWav("romfs/ambience/office/earie.wav",     true, true);
 		}
         void playAmbience(){
 			if (coldPresc){
@@ -179,13 +176,10 @@ namespace call {
         }
     }
     void unloadPhoneCalls() {
-        int nightIndex = save::whichNight - 1;
-        if (nightIndex >= 0 && nightIndex < 5 && phoneCalls[nightIndex] != nullptr) {
-            freeSound(phoneCalls[nightIndex]);
-        }
-        stopped = true;
-        muteButtonVisible = false;
-    }
+		for (int i = 0; i < 5; ++i) freeSound(phoneCalls[i]);
+		stopped = true;
+		muteButtonVisible = false;
+	}
 
     void updateMuteButtonTimer(){
 		if (stopped || phoneCallStartTick == 0) return;
