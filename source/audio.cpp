@@ -23,6 +23,7 @@
 #define CH_ROBOT       		21
 #define CH_MUSICBOX    		22
 #define CH_FREDDY_STEPS 	24
+#define CH_WHISPER     		25
 #define CH_HONK        		26
 #define CH_MENU_MOVE   		28
 #define CH_MENU_STATIC 		29
@@ -270,6 +271,7 @@ namespace sfx{
 		static Snd* error = nullptr;
 		static Snd* honk = nullptr;
 		static Snd* robotVoice = nullptr;
+		static Snd* whisper2 = nullptr;
 
 		static Snd* laugh[4] = {nullptr, nullptr, nullptr, nullptr};
 		static Snd* garble[3] = {nullptr, nullptr, nullptr};
@@ -309,6 +311,7 @@ namespace sfx{
 				{&error,       "romfs/sfx/office/error.wav",       false, false},
 				{&honk,        "romfs/sfx/office/honk.wav",        false, false},
 				{&robotVoice,  "romfs/sfx/office/robotVoice.wav",  false, false},
+				{&whisper2,    "romfs/sfx/office/whispering2.wav", false, true},
 				{&breath[0],   "romfs/sfx/office/breath1.wav",     false, false},
 				{&breath[1],   "romfs/sfx/office/breath2.wav",     false, false},
 				{&breath[2],   "romfs/sfx/office/breath3.wav",     false, false},
@@ -334,16 +337,17 @@ namespace sfx{
 			if (circusOrgan) sndStop(circusOrgan);
 			if (pirateSong)  sndStop(pirateSong);
 			if (robotVoice)  sndStop(robotVoice);
+			if (whisper2)    sndStop(whisper2);
 			if (kitchenMusic) sndStop(kitchenMusic);
 		}
         void unloadSfx(){
-            Snd** all[] = {&buzz,&door,&scare,&switchCam,&laugh[0],&laugh[1],&laugh[2],&laugh[3],&freddySteps,&garble[0],&garble[1],&garble[2],&walk,&kitchenHit[0],&kitchenHit[1],&kitchenHit[2],&kitchenHit[3],&kitchenMusic,&run,&knock,&knock2,&circusOrgan,&pirateSong,&powerout,&error,&honk,&robotVoice,&breath[0],&breath[1],&breath[2],&camera[0],&camera[1]};
+            Snd** all[] = {&buzz,&door,&scare,&switchCam,&laugh[0],&laugh[1],&laugh[2],&laugh[3],&freddySteps,&garble[0],&garble[1],&garble[2],&walk,&kitchenHit[0],&kitchenHit[1],&kitchenHit[2],&kitchenHit[3],&kitchenMusic,&run,&knock,&knock2,&circusOrgan,&pirateSong,&powerout,&error,&honk,&robotVoice,&whisper2,&breath[0],&breath[1],&breath[2],&camera[0],&camera[1]};
 			for (Snd** p : all) freeSound(*p);
 
 			whisperOwns = false;
 		}
 		void unloadPoweroutSfx(){
-			Snd** all[] = {&buzz,&scare,&switchCam,&laugh[0],&laugh[1],&laugh[2],&laugh[3],&freddySteps,&garble[0],&garble[1],&garble[2],&kitchenHit[0],&kitchenHit[1],&kitchenHit[2],&kitchenHit[3],&kitchenMusic,&run,&knock,&knock2,&circusOrgan,&pirateSong,&error,&honk,&robotVoice,&breath[0],&breath[1],&breath[2],&camera[0],&camera[1]};
+			Snd** all[] = {&buzz,&scare,&switchCam,&laugh[0],&laugh[1],&laugh[2],&laugh[3],&freddySteps,&garble[0],&garble[1],&garble[2],&kitchenHit[0],&kitchenHit[1],&kitchenHit[2],&kitchenHit[3],&kitchenMusic,&run,&knock,&knock2,&circusOrgan,&pirateSong,&error,&honk,&robotVoice,&whisper2,&breath[0],&breath[1],&breath[2],&camera[0],&camera[1]};
 			for (Snd** p : all) sndStop(*p);
 
 			whisperOwns = false;
@@ -544,6 +548,14 @@ namespace sfx{
 			if (!robotVoice) return;
 			sndPause(robotVoice, 1);
 			whisperOwns = false;
+		}
+		void playWhisper2(){
+			if (!whisper2 || sndPlaying(whisper2)) return;
+			sndSetLoop(whisper2, 1);
+			playOn(whisper2, CH_WHISPER);
+		}
+		void stopWhisper2(){
+			if (whisper2) sndStop(whisper2);
 		}
 		void playBreath(){
 			if (mixerIsLowMem()){

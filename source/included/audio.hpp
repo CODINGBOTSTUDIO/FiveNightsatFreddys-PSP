@@ -105,6 +105,8 @@ namespace sfx{
 		void playRobotVoice();
 		void setWhisper(int percent);
 		void stopRobotVoice();
+		void playWhisper2();
+		void stopWhisper2();
 		void playBreath();
     }
     namespace sixam{

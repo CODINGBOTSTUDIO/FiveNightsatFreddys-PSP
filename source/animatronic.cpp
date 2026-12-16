@@ -294,6 +294,12 @@ namespace animatronic{
 		}
 	}
 
+	static void freddyWhisperTick() {
+		const bool gotIn = ((int)freddy::position == 5) && !freddy::inOffice && !office::blackout::active;
+		if (gotIn) sfx::office::playWhisper2();
+		else       sfx::office::stopWhisper2();
+	}
+
 	static void audioVolumeTick() {
 		if (sfx::office::isPirateSongPlaying())
 			sfx::office::setPirateVolume((usingCams && camera::whichCamera == 2) ? 15 : 5);
@@ -336,6 +342,7 @@ namespace animatronic{
 		goldenFreddy::update();
 		if (jumpscaring) return;
 		whisperTick();
+		freddyWhisperTick();
 		audioVolumeTick();
 
 		if (!usingCams) sprite::UI::office::rerollPic();
@@ -352,6 +359,7 @@ namespace animatronic{
         state::isOffice = false;
         pendingOfficeUnload = true;
 
+        sfx::office::stopWhisper2();
         sfx::jumpscare::loadJumpscareSound();
         initJumpscare();
     }
