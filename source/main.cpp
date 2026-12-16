@@ -534,7 +534,8 @@ void handleNightloadState(){
         nightload::firstFrameShown = true;
     } else if (!nightload::loaded) {
         nightload::next::loadOffice();
-        nightload::loaded = sprite::UI::office::camsPreloaded();
+        nightload::loaded = sprite::UI::office::camsPreloaded() &&
+            (!sprite::UI::office::foxyRunWanted || sprite::UI::office::foxyRunLoaded);
     } else {
         nightload::next::initOffice();
     }
