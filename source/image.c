@@ -466,8 +466,7 @@ Image *loadPngFormat(const char *filename, int format)
     }
 
 #ifdef _PSP
-    if (!image->vram)
-        sceKernelDcacheWritebackRange(out, bytes);
+    sceKernelDcacheWritebackRange(out, bytes);
     if ((isT4 || isT8) && image->palette)
         sceKernelDcacheWritebackRange(image->palette, (isT4 ? 16 : 256) * sizeof(Color));
 #endif
@@ -847,8 +846,7 @@ void swizzleFast(Image *source)
     source->isSwizzled = 1;
 
 #ifdef _PSP
-    if (!source->vram)
-        sceKernelDcacheWritebackRange( source->data, dataBytes);
+    sceKernelDcacheWritebackRange(source->data, dataBytes);
 #endif
 }
 
