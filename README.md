@@ -3,9 +3,10 @@
 </p>
 
 # FiveNightsatFreddys-PSP
-![C++20](https://img.shields.io/badge/C%2B%2B-20-blue)
-![Platform](https://img.shields.io/badge/Platform-PSP-003791)
-![Status](https://img.shields.io/badge/Type-Homebrew-purple)
+![C++20](https://img.shields.io/badge/C%2B%2B-20-saddlebrown)
+![Platform](https://img.shields.io/badge/Platform-PSP-purple)
+![Status](https://img.shields.io/badge/Type-Homebrew-yellow)
+![Price](https://img.shields.io/badge/Price-Free-darkred)
 
 ~Welcome to your new summer job at Freddy Fazbear's Pizza, where kids and parents alike come for entertainment and food as far as the eye can see!
 
@@ -36,7 +37,7 @@ Progress lives in `saves/freddy.txt`, one key per line, written through a `.tmp`
 Written in modern C++20, compiled with `-fno-exceptions` and `-fno-rtti` to keep the binary lightweight and minimize runtime overhead. Static allocation is preferred wherever possible to reduce dynamic memory usage and improve predictability. Graphics and rendering are powered by the latest version of OSLib MODv2, providing a dedicated 2D graphics layer tailored specifically for the PlayStation®Portable, on top of raw `sceGu` display lists and a hand-rolled framebuffer setup.
 
 *"A real state machine, not spaghetti"*
-Every screen — warning, menu, newspaper, night info, night load, office, custom night, 6AM, power out, jumpscare, game over, endings, is an explicit state in `state::Id` with its own handler. Transitions are deliberate function calls (`initNightinfo()`, `initOffice()`...), which keeps the whole flow readable and makes adding screens (like the pause menu or the rare-screen easter egg) trivial.
+Every screen (warning, menu, newspaper, night info, night load, office, custom night, 6AM, power out, jumpscare, game over, endings) is an explicit state in `state::Id` with its own handler. Transitions are deliberate function calls (`initNightinfo()`, `initOffice()`...), which keeps the whole flow readable and makes adding screens (like the pause menu or the rare-screen easter egg) trivial.
 
 ## Screenshots
 <table>
