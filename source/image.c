@@ -85,6 +85,9 @@ static int spriteIndexInit(void)
         fclose(f);
         return 0;
     }
+	
+	for (uint32_t i = 0; i < count; i++)
+    entries[i].name[sizeof(entries[i].name) - 1] = '\0';
 
     g_spriteEntries = entries;
     g_spriteCount   = count;
@@ -233,6 +236,9 @@ static size_t getImageDataBytes(const Image *image)
 
 Image *newImage(int width, int height)
 {
+	if (width <= 0 || height <= 0 || width > 512 || height > 512)
+		return NULL;
+
     Image *image = (Image *)calloc(1, sizeof(Image));
 
     if (!image)
@@ -245,8 +251,8 @@ Image *newImage(int width, int height)
     image->imageHeight = height;
 
     image->textureWidth = 512;
-    while ((image->textureWidth >> 1) >= width)
-        image->textureWidth >>= 1;
+    while (image->textureWidth > 8 && (image->textureWidth >> 1) >= width)
+		image->textureWidth >>= 1;
 
     image->textureHeight = 512;
     while ((image->textureHeight >> 1) >= height)
@@ -543,43 +549,36 @@ void freeImage(Image *image)
 
 void saveImagePng(const char* filename, Color* data, int width, int height, int lineSize, int saveAlpha)
 {
-	png_structp png_ptr;
-	png_infop info_ptr;
-	FILE* fp;
-	int i, x, y;
-	unsigned char* line;
+	FILE *fp = fopen(filename, "wb");
+	if (!fp) return;
 
-	if ((fp = fopen(filename, "wb")) == NULL) return;
-	png_ptr = png_create_write_struct(PNG_LIBPNG_VER_STRING, NULL, NULL, NULL);
-	if (!png_ptr) return;
-	info_ptr = png_create_info_struct(png_ptr);
-	if (!info_ptr) {
-		png_destroy_write_struct(&png_ptr, (png_infopp)NULL);
-		return;
-	}
-	png_init_io(png_ptr, fp);
-	png_set_IHDR(png_ptr, info_ptr, width, height, 8,
-		saveAlpha ? PNG_COLOR_TYPE_RGBA : PNG_COLOR_TYPE_RGB,
-		PNG_INTERLACE_NONE, PNG_COMPRESSION_TYPE_DEFAULT, PNG_FILTER_TYPE_DEFAULT);
-	png_write_info(png_ptr, info_ptr);
-	line = (unsigned char *) malloc(width * (saveAlpha ? 4 : 3));
-	for (y = 0; y < height; y++) {
-		for (i = 0, x = 0; x < width; x++) {
-			Color color = data[x + y * lineSize];
-			unsigned char r = color & 0xff;
-			unsigned char g = (color >> 8) & 0xff;
-			unsigned char b = (color >> 16) & 0xff;
-			unsigned char a = saveAlpha ? (color >> 24) & 0xff : 0xff;
-			line[i++] = r;
-			line[i++] = g;
-			line[i++] = b;
-			if (saveAlpha) line[i++] = a;
+	png_structp png_ptr = png_create_write_struct(PNG_LIBPNG_VER_STRING, NULL, NULL, NULL);
+	png_infop info_ptr = png_ptr ? png_create_info_struct(png_ptr) : NULL;
+	unsigned char *line = (unsigned char *)malloc(width * (saveAlpha ? 4 : 3));
+
+	if (info_ptr && line) {
+		if (!setjmp(png_jmpbuf(png_ptr))) {
+			png_init_io(png_ptr, fp);
+			png_set_IHDR(png_ptr, info_ptr, width, height, 8,
+				saveAlpha ? PNG_COLOR_TYPE_RGBA : PNG_COLOR_TYPE_RGB,
+				PNG_INTERLACE_NONE, PNG_COMPRESSION_TYPE_DEFAULT, PNG_FILTER_TYPE_DEFAULT);
+			png_write_info(png_ptr, info_ptr);
+			for (int y = 0; y < height; y++) {
+				for (int i = 0, x = 0; x < width; x++) {
+					Color color = data[x + y * lineSize];
+					line[i++] = color & 0xff;
+					line[i++] = (color >> 8) & 0xff;
+					line[i++] = (color >> 16) & 0xff;
+					if (saveAlpha) line[i++] = (color >> 24) & 0xff;
+				}
+				png_write_row(png_ptr, line);
+			}
+			png_write_end(png_ptr, info_ptr);
 		}
-		png_write_row(png_ptr, line);
 	}
+
 	free(line);
-	png_write_end(png_ptr, info_ptr);
-	png_destroy_write_struct(&png_ptr, (png_infopp)NULL);
+	if (png_ptr) png_destroy_write_struct(&png_ptr, &info_ptr);
 	fclose(fp);
 }
 
@@ -626,18 +625,29 @@ void reportVRam()
 
 void resetVRam()
 {
-	unsigned char *nextVRam=(unsigned char *)0x04000000+0x89000;
-	availableVRam=0x200000-0x89000;
-	vramBlock=(struct VRamBlock *)malloc(sizeof(struct VRamBlock));
-	vramBlock->next=0;
-	vramBlock->prev=0;
-	vramBlock->addr=nextVRam;
-	vramBlock->length=availableVRam;
-	biggestVRam=0x200000-0x89000;
-	#ifdef FNAF_DEBUG
-		LOG("reset: ");
-		reportVRam();
-	#endif
+	unsigned char *nextVRam = (unsigned char *)0x04000000 + 0x89000;
+    availableVRam = 0x200000 - 0x89000;
+
+    while (vramBlock) {
+        struct VRamBlock *next = vramBlock->next;
+        free(vramBlock);
+        vramBlock = next;
+    }
+    vramBlock = (struct VRamBlock *)malloc(sizeof(struct VRamBlock));
+    if (!vramBlock) {
+        availableVRam = biggestVRam = 0;
+        return;
+    }
+    vramBlock->next = 0;
+    vramBlock->prev = 0;
+    vramBlock->addr = nextVRam;
+    vramBlock->length = availableVRam;
+    biggestVRam = availableVRam;
+
+    #ifdef FNAF_DEBUG
+        LOG("reset: ");
+        reportVRam();
+    #endif
 }
 
 void *allocVRam(int length)
@@ -699,6 +709,7 @@ void freeVRam(void *address,int length)
 	}
 	if(!curr) {
 		curr=(struct VRamBlock *)malloc(sizeof(struct VRamBlock));
+		if (!curr) return;
 		curr->next=0;
 		curr->prev=0;
 		curr->addr=(unsigned char *)address;
@@ -758,11 +769,8 @@ void swizzleFast(Image *source)
     }
 
     int oldVram = source->vram;
-
     int bufferHeight = getSwizzleHeight(source->imageHeight);
-
     size_t dataBytes = (size_t)source->textureWidth * (size_t)bufferHeight * sizeof(Color);
-
     int oldDataBytes = source->textureWidth * bufferHeight * sizeof(Color);
 
     Color *out = NULL;
@@ -773,13 +781,15 @@ void swizzleFast(Image *source)
         if (out) {
             source->vram = 1;
 
-            int i;
-            for (i = 0; i < 64; i++) {
-                if (vimage[i] == 0) {
-                    vimage[i] = source;
-                    break;
-                }
-            }
+            if (!oldVram) {
+				int i;
+				for (i = 0; i < 64; i++) {
+					if (vimage[i] == 0) {
+						vimage[i] = source;
+						break;
+					}
+				}
+			}
         }
     }
 
@@ -799,10 +809,8 @@ void swizzleFast(Image *source)
     memset( out, 0, dataBytes);
 
     unsigned int widthBlocks = (unsigned int)source->textureWidth / 4;
-
     unsigned int blockx;
     unsigned int blocky;
-
     unsigned int *dst = (unsigned int *)out;
 
     for (blocky = 0; blocky < (unsigned int)(bufferHeight / 8); ++blocky) {
@@ -833,13 +841,16 @@ void swizzleFast(Image *source)
         }
     }
 
-    if (source->data != NULL) {
-        free(source->data);
-    }
-
-    if (!oldVram) {
-        imageRamAlloc -= oldDataBytes;
-    }
+    if (oldVram) {
+		freeVRam(source->data, oldDataBytes);
+		if (!source->vram) {
+			for (int i = 0; i < 64; i++)
+				if (vimage[i] == source) vimage[i] = 0;
+		}
+	} else {
+		free(source->data);
+		imageRamAlloc -= oldDataBytes;
+	}
 
     source->data = (Color *)out;
 
@@ -863,7 +874,6 @@ typedef struct
 
   short	x_origin;
   short	y_origin;
-
   short	width;
   short	height;
 

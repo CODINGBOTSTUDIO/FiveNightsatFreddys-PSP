@@ -8,14 +8,19 @@
     #define LOG(...) ((void)0)
 #endif
 
+// Ladowanie tylko do pustego slotu: bez wyciekow i z ponowna proba po bledzie.
+static void loadOnce(Image*& slot, Image* (*loader)(const char*), const char* path){
+    if (slot) return;
+    slot = loader(path);
+    if (!slot) LOG("WARNING: failed to load %s\n", path);
+}
+
 namespace image{
 	namespace warning{
 		Image *warning = nullptr;
 
 		void loadWarning(){
-			if (warning) return;
-            warning = loadPngT4("romfs/gfx/menu/warning.png");
-			if (!warning) LOG("WARNING: failed to load warning.png\n");
+            loadOnce(warning, loadPngT4, "romfs/gfx/menu/warning.png");
         }
         void unloadWarning(){
             freeImage(warning);
@@ -93,11 +98,9 @@ namespace image{
 		}
 
 		void loadRareScreen(){
-            rareScreen[0] = loadPng5650("romfs/gfx/menu/bonnie1.png");
-			if (!rareScreen[0]) LOG("WARNING: failed to load bonnie1.png\n");
+            loadOnce(rareScreen[0], loadPng5650, "romfs/gfx/menu/bonnie1.png");
 
-            rareScreen[1] = loadPng5650("romfs/gfx/menu/bonnie2.png");
-			if (!rareScreen[1]) LOG("WARNING: failed to load bonnie2.png\n");
+            loadOnce(rareScreen[1], loadPng5650, "romfs/gfx/menu/bonnie2.png");
         }
         void unloadRareScreen(){
             for (int i = 0; i < 2; i++) {
@@ -107,9 +110,7 @@ namespace image{
         }
 
         void loadLogo(){
-			if (logo) return;
-            logo = loadPngT4("romfs/gfx/menu/logo.png");
-			if (!logo) LOG("WARNING: failed to load logo.png\n");
+            loadOnce(logo, loadPngT4, "romfs/gfx/menu/logo.png");
         }
         void unloadLogo(){
             freeImage(logo);
@@ -117,13 +118,9 @@ namespace image{
         }
 
         void loadCopyright(){
-			if (copyright) return;
-            copyright = loadPngT4("romfs/gfx/menu/copyright.png");
-			if (!copyright) LOG("WARNING: failed to load copyright.png\n");
+            loadOnce(copyright, loadPngT4, "romfs/gfx/menu/copyright.png");
 
-			if (tip) return;
-            tip = loadPngT8("romfs/gfx/menu/tip.png");
-			if (!tip) LOG("WARNING: failed to load tip.png\n");
+            loadOnce(tip, loadPngT8, "romfs/gfx/menu/tip.png");
         }
         void unloadCopyright(){
             freeImage(copyright);
@@ -148,9 +145,7 @@ namespace image{
 				}
 			}
 
-			if (selectionCursor) return;
-            selectionCursor = loadPngT4("romfs/gfx/menu/selection/arrow.png");
-			if (!selectionCursor) LOG("WARNING: failed to load arrow.png\n");
+            loadOnce(selectionCursor, loadPngT4, "romfs/gfx/menu/selection/arrow.png");
 
 			static const char* selectionText2Paths[] = {
 				"romfs/gfx/menu/selection/cheat1.png",
@@ -165,41 +160,23 @@ namespace image{
 				}
 			}
 
-			if (selectionCursor2) return;
-			selectionCursor2 = loadPngT4("romfs/gfx/menu/selection/arrow2.png");
-			if (!selectionCursor2) LOG("WARNING: failed to load arrow2.png\n");
+			loadOnce(selectionCursor2, loadPngT4, "romfs/gfx/menu/selection/arrow2.png");
 
-			if (cheatOn) return;
-			cheatOn  = loadPngT8("romfs/gfx/menu/selection/on.png");
-			if (!cheatOn)  LOG("WARNING: failed to load on.png\n");
+			loadOnce(cheatOn, loadPngT8, "romfs/gfx/menu/selection/on.png");
 
-			if (cheatOff) return;
-			cheatOff = loadPngT8("romfs/gfx/menu/selection/off.png");
-			if (!cheatOff) LOG("WARNING: failed to load off.png\n");
+			loadOnce(cheatOff, loadPngT8, "romfs/gfx/menu/selection/off.png");
 
-			if (plushIcons) return;
-			plushIcons = loadPng4444("romfs/gfx/menu/selection/plushIcons.png");
-			if (!plushIcons) LOG("WARNING: failed to load plushIcons.png\n");
+			loadOnce(plushIcons, loadPng4444, "romfs/gfx/menu/selection/plushIcons.png");
 
-			if (plushCursor) return;
-			plushCursor = loadPngT8("romfs/gfx/menu/selection/arrow3.png");
-			if (!plushCursor) LOG("WARNING: failed to load arrow3.png\n");
+			loadOnce(plushCursor, loadPngT8, "romfs/gfx/menu/selection/arrow3.png");
 
-			if (plushSelected) return;
-			plushSelected = loadPngT8("romfs/gfx/menu/selection/selected.png");
-			if (!plushSelected) LOG("WARNING: failed to load selected.png\n");
+			loadOnce(plushSelected, loadPngT8, "romfs/gfx/menu/selection/selected.png");
 
-			if (warning) return;
-			warning = loadPngT8("romfs/gfx/menu/selection/warning.png");
-			if (!warning) LOG("WARNING: failed to load warning.png\n");
+			loadOnce(warning, loadPngT8, "romfs/gfx/menu/selection/warning.png");
 
-			if (warnYes) return;
-			warnYes = loadPngT8("romfs/gfx/menu/selection/yes.png");
-			if (!warnYes) LOG("WARNING: failed to load yes.png\n");
+			loadOnce(warnYes, loadPngT8, "romfs/gfx/menu/selection/yes.png");
 
-			if (warnNo) return;
-			warnNo = loadPngT8("romfs/gfx/menu/selection/no.png");
-			if (!warnNo) LOG("WARNING: failed to load no.png\n");
+			loadOnce(warnNo, loadPngT8, "romfs/gfx/menu/selection/no.png");
         }
         void unloadTextAndCursor(){
             for (int i = 0; i < 5; i++) {
@@ -307,9 +284,7 @@ namespace image{
         Image *newspaper = nullptr;
 
         void loadNewsPaper(){
-			if (newspaper) return;
-            newspaper = loadPng5650("romfs/gfx/newspaper/paper.png");
-			if (!newspaper) LOG("WARNING: failed to load newspaper.png\n");
+            loadOnce(newspaper, loadPng5650, "romfs/gfx/newspaper/paper.png");
         }
         void unloadNewsPaper(){
             freeImage(newspaper);
@@ -321,9 +296,7 @@ namespace image{
         Image *layout = nullptr;
 
         void loadLayout(){
-			if (layout) return;
-            layout = loadPngT8("romfs/gfx/sixam/layer.png");
-			if (!layout) LOG("WARNING: failed to load layer.png\n");
+            loadOnce(layout, loadPngT8, "romfs/gfx/sixam/layer.png");
         }
         void unloadLayout(){
             freeImage(layout);
@@ -345,20 +318,21 @@ namespace image{
 				default: return;
 			}
 
+			static int endingNight = 0;
+			if (ending && endingNight == save::whichNight) return;
+			freeImage(ending);
+			endingNight = save::whichNight;
+
 			ending = loadPng5650(path);
 			if (!ending && save::whichNight == 6)
 				ending = loadPng5650("romfs/gfx/ending/ending2.png");
 			if (!ending) LOG("WARNING: failed to load ending image for night %d\n", save::whichNight);
         }
 		void loadGameOver(){
-			if (gameOver) return;
-            gameOver = loadPng5650("romfs/gfx/ending/gameover.png");
-			if (!gameOver) LOG("WARNING: failed to load gameover.png\n");
+            loadOnce(gameOver, loadPng5650, "romfs/gfx/ending/gameover.png");
         }
 		void loadGoldenFreddy(){
-			if (goldFreddy) return;
-            goldFreddy = loadPng5650("romfs/gfx/jumpscare/gold.png");
-			if (!goldFreddy) LOG("WARNING: failed to load gold.png\n");
+            loadOnce(goldFreddy, loadPng5650, "romfs/gfx/jumpscare/gold.png");
         }
         void unloadEnding(){
             freeImage(ending);
@@ -380,18 +354,15 @@ namespace image{
 
 		void loadNoPower(){
 			if (!noPower[0]) {
-				noPower[0] = loadPng5650("romfs/gfx/powerout/freddy1.png");
-				if (!noPower[0]) LOG("WARNING: failed to load freddy1.png\n");
+				loadOnce(noPower[0], loadPng5650, "romfs/gfx/powerout/freddy1.png");
 			}
 
 			if (!noPower[1]) {
-				noPower[1] = loadPng5650("romfs/gfx/powerout/freddy2.png");
-				if (!noPower[1]) LOG("WARNING: failed to load freddy2.png\n");
+				loadOnce(noPower[1], loadPng5650, "romfs/gfx/powerout/freddy2.png");
 			}
 
 			if (!noPowerRight[0]) {
-				noPowerRight[0] = loadPng5650("romfs/gfx/powerout/freddy-r.png");
-				if (!noPowerRight[0]) LOG("WARNING: failed to load freddy-r.png\n");
+				loadOnce(noPowerRight[0], loadPng5650, "romfs/gfx/powerout/freddy-r.png");
 
 				noPowerRight[1] = noPowerRight[0];
 			}
@@ -420,9 +391,7 @@ namespace sprite{
         Image *star = nullptr;
 
         void loadStar(){
-			if (star) return;
-            star = loadPngT4("romfs/gfx/menu/star.png");
-			if (!star) LOG("WARNING: failed to load star.png\n");
+            loadOnce(star, loadPngT4, "romfs/gfx/menu/star.png");
         }
         void unloadStar(){
             freeImage(star);
@@ -435,12 +404,10 @@ namespace sprite{
 
         void loadNightInfoSprite(){
             if (info == nullptr) {
-                info = loadPngT8("romfs/gfx/nightinfo/info.png");
-                if (!info) LOG("WARNING: failed to load info.png\n");
+                loadOnce(info, loadPngT8, "romfs/gfx/nightinfo/info.png");
             }
 			if (clock == nullptr) {
-                clock = loadPngT8("romfs/gfx/nightinfo/clock.png");
-                if (!clock) LOG("WARNING: failed to load clock.png\n");
+                loadOnce(clock, loadPngT8, "romfs/gfx/nightinfo/clock.png");
             }
         }
         void unloadNightInfoSprite(){
@@ -610,13 +577,9 @@ namespace sprite{
 				}
 
 
-				if (usageFrame) return;
-                usageFrame = loadPngT4("romfs/gfx/office/ui/usage.png");
-				if (!usageFrame) LOG("WARNING: failed to load usage.png\n");
+                loadOnce(usageFrame, loadPngT4, "romfs/gfx/office/ui/usage.png");
 
-				if (powerLeft) return;
-                powerLeft = loadPngT4("romfs/gfx/office/ui/powerLeft.png");
-				if (!powerLeft) LOG("WARNING: failed to load powerLeft.png\n");
+                loadOnce(powerLeft, loadPngT4, "romfs/gfx/office/ui/powerLeft.png");
             }
             void unloadPowerInfo(){
                 for (int i = 0; i < 4; i++) {
@@ -634,13 +597,9 @@ namespace sprite{
             Image *Night = nullptr;
 
             void loadTimeInfo(){
-				if (AM) return;
-                AM = loadPngT8("romfs/gfx/office/ui/AM.png");
-				if (!AM) LOG("WARNING: failed to load AM.png\n");
+                loadOnce(AM, loadPngT8, "romfs/gfx/office/ui/AM.png");
 
-				if (Night) return;
-                Night = loadPngT8("romfs/gfx/office/ui/Night.png");
-				if (!Night) LOG("WARNING: failed to load Night.png\n");
+                loadOnce(Night, loadPngT8, "romfs/gfx/office/ui/Night.png");
             }
             void unloadTimeInfo(){
                 freeImage(AM);
@@ -652,9 +611,7 @@ namespace sprite{
 			Image *muteCall = nullptr;
 
 			void loadMuteCall(){
-				if (muteCall) return;
-                muteCall = loadPngT8("romfs/gfx/office/ui/mute_call.png");
-				if (!muteCall) LOG("WARNING: failed to load mute_call.png\n");
+                loadOnce(muteCall, loadPngT8, "romfs/gfx/office/ui/mute_call.png");
             }
             void unloadMuteCall(){
                 freeImage(muteCall);
@@ -1093,40 +1050,22 @@ namespace sprite{
             Image *pauseMenu = nullptr;
 
             void loadCamUi(){
-				if (camBorder) return;
-                camBorder = loadPngT4("romfs/gfx/office/ui/camera_border.png");
-				if (!camBorder) LOG("WARNING: failed to load camera_border.png\n");
+                loadOnce(camBorder, loadPngT4, "romfs/gfx/office/ui/camera_border.png");
 
-				if (camMap) return;
-                camMap = loadPngT4("romfs/gfx/office/ui/camera-map.png");
-				if (!camMap) LOG("WARNING: failed to load camMap.png\n");
-				camMap2 = loadPngT4("romfs/gfx/office/ui/camera-map2.png");
-				if (!camMap2) LOG("WARNING: failed to load camera-map2.png\n");
+                loadOnce(camMap, loadPngT4, "romfs/gfx/office/ui/camera-map.png");
+				loadOnce(camMap2, loadPngT4, "romfs/gfx/office/ui/camera-map2.png");
 
-				if (!monitorButton) {
-					monitorButton = loadPngT8("romfs/gfx/office/ui/monitor_button.png");
-					if (!monitorButton) LOG("WARNING: failed to load monitor_button.png\n");
-				}
+				loadOnce(monitorButton, loadPngT8, "romfs/gfx/office/ui/monitor_button.png");
 
-				if (mapIcons) return;
-                mapIcons = loadPng5650("romfs/gfx/office/ui/mapIcons.png");
-				if (!mapIcons) LOG("WARNING: failed to load mapIcons.png\n");
+                loadOnce(mapIcons, loadPng5650, "romfs/gfx/office/ui/mapIcons.png");
 
-				if (pause) return;
-                pause = loadPngT8("romfs/gfx/office/ui/pause.png");
-				if (!pause) LOG("WARNING: failed to load pause.png\n");
+                loadOnce(pause, loadPngT8, "romfs/gfx/office/ui/pause.png");
 
-				if (pauseContinue) return;
-                pauseContinue = loadPngT8("romfs/gfx/office/ui/continue.png");
-				if (!pauseContinue) LOG("WARNING: failed to load continue.png\n");
+                loadOnce(pauseContinue, loadPngT8, "romfs/gfx/office/ui/continue.png");
 
-				if (pauseMenu) return;
-                pauseMenu = loadPngT8("romfs/gfx/office/ui/menu.png");
-				if (!pauseMenu) LOG("WARNING: failed to load menu.png\n");
+                loadOnce(pauseMenu, loadPngT8, "romfs/gfx/office/ui/menu.png");
 
-				if (recording) return;
-                recording = loadPngT8("romfs/gfx/office/ui/recording.png");
-				if (!recording) LOG("WARNING: failed to load recording.png\n");
+                loadOnce(recording, loadPngT8, "romfs/gfx/office/ui/recording.png");
 
 				static const char* camNamesPaths[] = {
 					"romfs/gfx/office/ui/cam-names/ShowStage.png",
@@ -1268,9 +1207,7 @@ namespace sprite{
             }
 
             void loadReticle(){
-				if (reticle) return;
-                reticle = loadPngT8("romfs/gfx/customnight/icons/reticle.png");
-				if (!reticle) LOG("WARNING: failed to load reticle.png\n");
+                loadOnce(reticle, loadPngT8, "romfs/gfx/customnight/icons/reticle.png");
             }
             void unloadReticle(){
                 freeImage(reticle);
@@ -1278,11 +1215,9 @@ namespace sprite{
             }
 
             void loadInstructions(){
-                instructions[0] = loadPngT8("romfs/gfx/customnight/ui/L.png");
-				if (!instructions[0]) LOG("WARNING: failed to load L.png\n");
+                loadOnce(instructions[0], loadPngT8, "romfs/gfx/customnight/ui/L.png");
 
-                instructions[1] = loadPngT8("romfs/gfx/customnight/ui/R.png");
-				if (!instructions[1]) LOG("WARNING: failed to load R.png\n");
+                loadOnce(instructions[1], loadPngT8, "romfs/gfx/customnight/ui/R.png");
             }
             void unloadInstructions(){
                 for (int i = 0; i < 2; i++) {
@@ -1292,9 +1227,7 @@ namespace sprite{
             }
 
             void loadTitle(){
-				if (title) return;
-                title = loadPngT8("romfs/gfx/customnight/ui/title.png");
-				if (!title) LOG("WARNING: failed to load title.png\n");
+                loadOnce(title, loadPngT8, "romfs/gfx/customnight/ui/title.png");
             }
             void unloadTitle(){
                 freeImage(title);
@@ -1302,11 +1235,9 @@ namespace sprite{
             }
 
             void loadArrows(){
-                arrows[0] = loadPngT8("romfs/gfx/customnight/ui/left.png");
-				if (!arrows[0]) LOG("WARNING: failed to load left.png\n");
+                loadOnce(arrows[0], loadPngT8, "romfs/gfx/customnight/ui/left.png");
 
-                arrows[1] = loadPngT8("romfs/gfx/customnight/ui/right.png");
-				if (!arrows[1]) LOG("WARNING: failed to load right.png\n");
+                loadOnce(arrows[1], loadPngT8, "romfs/gfx/customnight/ui/right.png");
             }
             void unloadArrows(){
                 for (int i = 0; i < 2; i++) {
@@ -1316,13 +1247,9 @@ namespace sprite{
             }
 
             void loadText(){
-				if (levelDesc) return;
-                levelDesc = loadPngT8("romfs/gfx/customnight/ui/AI.png");
-				if (!levelDesc) LOG("WARNING: failed to load AI.png\n");
+                loadOnce(levelDesc, loadPngT8, "romfs/gfx/customnight/ui/AI.png");
 
-				if (difficulty) return;
-                difficulty = loadPngT8("romfs/gfx/customnight/ui/difficulty.png");
-				if (!difficulty) LOG("WARNING: failed to load difficulty.png\n");
+                loadOnce(difficulty, loadPngT8, "romfs/gfx/customnight/ui/difficulty.png");
             }
             void unloadText(){
                 freeImage(levelDesc);
@@ -1354,13 +1281,9 @@ namespace sprite{
             }
 
             void loadActions(){
-				if (create) return;
-                create = loadPng5650("romfs/gfx/customnight/ui/create.png");
-				if (!create) LOG("WARNING: failed to load create.png\n");
+                loadOnce(create, loadPng5650, "romfs/gfx/customnight/ui/create.png");
 
-				if (exit) return;
-                exit = loadPng5650("romfs/gfx/customnight/ui/exit.png");
-				if (!exit) LOG("WARNING: failed to load exit.png\n");
+                loadOnce(exit, loadPng5650, "romfs/gfx/customnight/ui/exit.png");
             }
             void unloadActions(){
                 freeImage(create);
@@ -1370,9 +1293,7 @@ namespace sprite{
             }
 
             void loadGoldenFreddy(){
-				if (goldFreddy) return;
-                goldFreddy = loadPng5650("romfs/gfx/jumpscare/gold.png");
-				if (!goldFreddy) LOG("WARNING: failed to load gold.png\n");
+                loadOnce(goldFreddy, loadPng5650, "romfs/gfx/jumpscare/gold.png");
             }
             void unloadGoldenFreddy(){
                 freeImage(goldFreddy);
@@ -1403,10 +1324,7 @@ namespace sprite{
 				"romfs/gfx/jumpscare/freddy/10.png"
 			};
 			for (int i = 0; i < 11; i++) {
-				jumpscareAnim[i] = loadPng5650(jumpscareAnimPaths[i]);
-				if (!jumpscareAnim[i]) {
-					LOG("WARNING: failed to load %s\n", jumpscareAnimPaths[i]);
-				}
+				loadOnce(jumpscareAnim[i], loadPng5650, jumpscareAnimPaths[i]);
 			}
 
 			loaded = true;
@@ -1430,10 +1348,7 @@ namespace sprite{
 				"romfs/gfx/jumpscare/freddy2/13.png"
 			};
 			for (int i = 0; i < 14; i++) {
-				jumpscareAnim2[i] = loadPng5650(jumpscareAnim2Paths[i]);
-				if (!jumpscareAnim2[i]) {
-					LOG("WARNING: failed to load %s\n", jumpscareAnim2Paths[i]);
-				}
+				loadOnce(jumpscareAnim2[i], loadPng5650, jumpscareAnim2Paths[i]);
 			}
 
 			loaded = true;
@@ -1454,10 +1369,7 @@ namespace sprite{
 				"romfs/gfx/jumpscare/bonnie/10.png"
 			};
 			for (int i = 0; i < 11; i++) {
-				jumpscareAnim[i] = loadPng5650(jumpscareAnimPaths[i]);
-				if (!jumpscareAnim[i]) {
-					LOG("WARNING: failed to load %s\n", jumpscareAnimPaths[i]);
-				}
+				loadOnce(jumpscareAnim[i], loadPng5650, jumpscareAnimPaths[i]);
 			}
 
 			loaded = true;
@@ -1478,10 +1390,7 @@ namespace sprite{
 				"romfs/gfx/jumpscare/chica/10.png"
 			};
 			for (int i = 0; i < 11; i++) {
-				jumpscareAnim[i] = loadPng5650(jumpscareAnimPaths[i]);
-				if (!jumpscareAnim[i]) {
-					LOG("WARNING: failed to load %s\n", jumpscareAnimPaths[i]);
-				}
+				loadOnce(jumpscareAnim[i], loadPng5650, jumpscareAnimPaths[i]);
 			}
 
 			loaded = true;
@@ -1502,10 +1411,7 @@ namespace sprite{
 				"romfs/gfx/jumpscare/foxy/10.png"
 			};
 			for (int i = 0; i < 11; i++) {
-				jumpscareAnim[i] = loadPng5650(jumpscareAnimPaths[i]);
-				if (!jumpscareAnim[i]) {
-					LOG("WARNING: failed to load %s\n", jumpscareAnimPaths[i]);
-				}
+				loadOnce(jumpscareAnim[i], loadPng5650, jumpscareAnimPaths[i]);
 			}
 
 			loaded = true;
@@ -1572,10 +1478,7 @@ namespace officeImage{
 			"romfs/gfx/office/chuncks/right-chika/office_1.png"
 		};
 		for (int i = 0; i < 5; i++) {
-			office1Sprites[i] = loadPng5650(office1SpritesPaths[i]);
-			if (!office1Sprites[i]) {
-				LOG("WARNING: failed to load %s\n", office1SpritesPaths[i]);
-			}
+			loadOnce(office1Sprites[i], loadPng5650, office1SpritesPaths[i]);
 		}
     }
     void unloadOffice1Sprites(){
@@ -1590,10 +1493,8 @@ namespace officeImage{
 			"romfs/gfx/office/chuncks/nothing/office_2.png",
 			"romfs/gfx/office/chuncks/left-empty/office_2.png",
 		};
-		office2Sprites[0] = loadPng5650(uniquePaths[0]);
-		if (!office2Sprites[0]) LOG("WARNING: failed to load %s\n", uniquePaths[0]);
-		office2Sprites[1] = loadPng5650(uniquePaths[1]);
-		if (!office2Sprites[1]) LOG("WARNING: failed to load %s\n", uniquePaths[1]);
+		loadOnce(office2Sprites[0], loadPng5650, uniquePaths[0]);
+		loadOnce(office2Sprites[1], loadPng5650, uniquePaths[1]);
 
 		office2Sprites[2] = office2Sprites[0];
 		office2Sprites[3] = office2Sprites[0];
@@ -1612,8 +1513,7 @@ namespace officeImage{
 			"romfs/gfx/office/chuncks/fan/fan3.png"
 		};
 		for (int i = 0; i < 3; i++) {
-			fanSprites[i] = loadPng5650(fanSpritesPaths[i]);
-			if (!fanSprites[i]) LOG("WARNING: failed to load %s\n", fanSpritesPaths[i]);
+			loadOnce(fanSprites[i], loadPng5650, fanSpritesPaths[i]);
 		}
     }
     void unloadFanSprites(){
@@ -1624,9 +1524,7 @@ namespace officeImage{
     }
 
 	void loadGoldenFreddySprites(){
-		if (casidy) return;
-		casidy = loadPng4444("romfs/gfx/office/chuncks/goldenFreddy.png");
-		if (!casidy) LOG("WARNING: failed to load goldenFreddy.png\n");
+		loadOnce(casidy, loadPng4444, "romfs/gfx/office/chuncks/goldenFreddy.png");
     }
     void unloadGoldenFreddySprites(){
         freeImage(casidy);
@@ -1634,9 +1532,7 @@ namespace officeImage{
     }
 	
 	void loadPlushSprites(){
-		if (plush) return;
-	    plush = loadPng4444("romfs/gfx/office/ui/plush.png");
-		if (!plush) LOG("WARNING: failed to load plush.png\n");
+	    loadOnce(plush, loadPng4444, "romfs/gfx/office/ui/plush.png");
 	}
 	
 	void unloadPlushSprites(){
@@ -1654,8 +1550,6 @@ namespace text{
 		Image *symbols2[4];
 
         void loadNightText(){
-			if (nightNumbersNormal[0] != nullptr) return;
-
 			int oldSwizzleToVRam = swizzleToVRam;
 			swizzleToVRam = 1;
 
@@ -1672,10 +1566,7 @@ namespace text{
 				"romfs/gfx/global/numbers/normal/9.png"
 			};
 			for (int i = 0; i < 10; i++) {
-				nightNumbersNormal[i] = loadPngT8(nightNumbersNormalPaths[i]);
-				if (!nightNumbersNormal[i]) {
-					LOG("WARNING: failed to load %s\n", nightNumbersNormalPaths[i]);
-				}
+				loadOnce(nightNumbersNormal[i], loadPngT8, nightNumbersNormalPaths[i]);
 			}
 
 
@@ -1692,26 +1583,13 @@ namespace text{
 				"romfs/gfx/global/numbers/pixel/9.png"
 			};
 			for (int i = 0; i < 10; i++) {
-				nightNumbersPixel[i] = loadPngT8(nightNumbersPixelPaths[i]);
-				if (!nightNumbersPixel[i]) {
-					LOG("WARNING: failed to load %s\n", nightNumbersPixelPaths[i]);
-				}
+				loadOnce(nightNumbersPixel[i], loadPngT8, nightNumbersPixelPaths[i]);
 			}
 
 
-			if (Night){
-				swizzleToVRam = oldSwizzleToVRam;
-				return;
-			}
-            Night = loadPngT8("romfs/gfx/global/numbers/symbols/night.png");
-			if (!Night) LOG("WARNING: failed to load night.png\n");
+            loadOnce(Night, loadPngT8, "romfs/gfx/global/numbers/symbols/night.png");
 
-			if (symbols){
-				swizzleToVRam = oldSwizzleToVRam;
-				return;
-			}
-			symbols = loadPngT8("romfs/gfx/global/numbers/symbols/%.png");
-			if (!symbols) LOG("WARNING: failed to load symbols/%.png\n");
+			loadOnce(symbols, loadPngT8, "romfs/gfx/global/numbers/symbols/%.png");
 
 
 			static const char* symbols2Paths[] = {
@@ -1721,10 +1599,7 @@ namespace text{
 				"romfs/gfx/global/numbers/symbols/th.png"
 			};
 			for (int i = 0; i < 4; i++) {
-				symbols2[i] = loadPngT8(symbols2Paths[i]);
-				if (!symbols2[i]) {
-					LOG("WARNING: failed to load %s\n", symbols2Paths[i]);
-				}
+				loadOnce(symbols2[i], loadPngT8, symbols2Paths[i]);
 			}
 
 			swizzleToVRam = oldSwizzleToVRam;
