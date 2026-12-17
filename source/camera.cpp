@@ -186,7 +186,7 @@ namespace camera{
 			drawSpriteAlphaScaled(0, 0, 160, 160, camMapImg, 320, 118, 0, 0.945f);
 
 			if (camera::recording::visible)
-				drawSpriteAlphaScaled(0, 0, 25, 25, sprite::UI::office::recording, 20, 20, 0, 0.75f);
+				drawSpriteAlphaScaled(0, 0, 25, 25, sprite::UI::office::recording, 25, 20, 0, 0.75f);
 
 			if (whichCamera >= 0 && whichCamera < 11) {
 				static const int camNameWidths[11]  = { 217, 239, 228, 192, 305, 284, 192, 305, 195, 151, 196 };

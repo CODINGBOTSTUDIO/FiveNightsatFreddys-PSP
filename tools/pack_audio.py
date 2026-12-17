@@ -9,7 +9,7 @@ Format FPK2:
     Header: 16 bytes
     Entry:  64 bytes
     Name:   48 bytes
-    Audio:  PCM signed 16-bit little-endian
+    Audio:  PCM 8-bit unsigned lub 16-bit signed little-endian
     Align:  16 bytes
 """
 
@@ -27,7 +27,12 @@ ENTRY_SIZE = 64
 
 MAGIC = b"FPK2"
 
+MAX_ENTRIES = 4096
+
+MAX_ARCHIVE_SIZE = 0x7FFFFFFF
+
 SUPPORTED_RATES = (11025, 16000, 22050, 44100)
+
 
 def align_up(value, alignment):
     return (value + alignment - 1) // alignment * alignment
@@ -37,20 +42,22 @@ def normalize_path(path):
     return path.replace("\\", "/")
 
 
+def clean_path(path):
+    return normalize_path(os.path.normpath(normalize_path(path)))
+
+
 def collect_files(inputs):
     files = []
 
     for path in inputs:
-        path = normalize_path(path).rstrip("/")
+        path = clean_path(path)
 
         if os.path.isdir(path):
             for directory, _, names in os.walk(path):
                 for name in names:
                     if name.lower().endswith(".wav"):
                         files.append(
-                            normalize_path(
-                                os.path.join(directory, name)
-                            )
+                            clean_path(os.path.join(directory, name))
                         )
 
         elif os.path.isfile(path):
@@ -95,6 +102,9 @@ def read_wav(path):
             if compression != "NONE":
                 sys.exit(path + ": wymagany nieskompresowany PCM")
 
+            if frames == 0:
+                sys.exit(path + ": pusty plik (0 klatek)")
+
             if channels not in (1, 2):
                 sys.exit(path + ": tylko mono/stereo")
 
@@ -115,7 +125,6 @@ def read_wav(path):
     except (wave.Error, EOFError, OSError) as error:
         sys.exit(f"{path}: blad odczytu WAV: {error}")
 
-    # Zachowujemy oryginalny format PCM.
     # 8-bit WAV: unsigned PCM
     # 16-bit WAV: signed little-endian PCM
 
@@ -158,9 +167,8 @@ def build_archive(output, files):
 
         blobs.append(raw)
 
-    # Sprawdzenie limitu liczby wpisow.
-    if len(entries) > 0xFFFFFFFF:
-        sys.exit("Za duzo plikow w archiwum")
+    if len(entries) > MAX_ENTRIES:
+        sys.exit(f"Za duzo plikow w archiwum (maks. {MAX_ENTRIES})")
 
     data_start = align_up(
         HEADER_SIZE + ENTRY_SIZE * len(entries),
@@ -175,8 +183,6 @@ def build_archive(output, files):
     temp_path = None
 
     try:
-        # Plik tymczasowy zapobiega pozostawieniu uszkodzonego
-        # archiwum, jesli zapis nie powiedzie sie w polowie.
         with tempfile.NamedTemporaryFile(
             mode="w+b",
             dir=output_dir,
@@ -194,17 +200,16 @@ def build_archive(output, files):
 
                 offset = fh.tell()
 
-                if offset > 0xFFFFFFFF:
-                    sys.exit("Archiwum przekracza limit offsetu 4 GB")
+                if offset > MAX_ARCHIVE_SIZE:
+                    sys.exit("Archiwum przekracza limit 2 GB")
 
                 entry[1] = offset
 
                 fh.write(blob)
 
-                if fh.tell() > 0xFFFFFFFF:
-                    sys.exit("Archiwum przekracza limit 4 GB")
+                if fh.tell() > MAX_ARCHIVE_SIZE:
+                    sys.exit("Archiwum przekracza limit 2 GB")
 
-            # Zapis naglowka i indeksu.
             fh.seek(0)
 
             fh.write(
@@ -232,7 +237,11 @@ def build_archive(output, files):
             fh.flush()
             os.fsync(fh.fileno())
 
-        # Atomowa podmiana pliku docelowego.
+        try:
+            os.chmod(temp_path, 0o644)
+        except OSError:
+            pass
+
         os.replace(temp_path, output)
         temp_path = None
 
@@ -258,7 +267,7 @@ def main():
     if len(sys.argv) < 3:
         sys.exit(__doc__)
 
-    output = normalize_path(sys.argv[1])
+    output = clean_path(sys.argv[1])
 
     files = collect_files(sys.argv[2:])
 

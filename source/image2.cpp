@@ -8,7 +8,6 @@
     #define LOG(...) ((void)0)
 #endif
 
-// Ladowanie tylko do pustego slotu: bez wyciekow i z ponowna proba po bledzie.
 static void loadOnce(Image*& slot, Image* (*loader)(const char*), const char* path){
     if (slot) return;
     slot = loader(path);
