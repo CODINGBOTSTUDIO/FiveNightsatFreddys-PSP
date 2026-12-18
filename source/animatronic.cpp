@@ -194,6 +194,8 @@ namespace animatronic{
 
             if (!reloadRequested) break;
         }
+		
+		LOG("load_thread: wolny stos %d B\n", (int)sceKernelGetThreadStackFreeSize(0));
 
         reloadThreadAlive = false;
         return 0;
@@ -212,7 +214,7 @@ namespace animatronic{
 			ThreadIdR = -1;
 		}
 
-		ThreadIdR = sceKernelCreateThread("load_thread", reloadCams, 0x30, 0xFA0, 0, NULL);
+		ThreadIdR = sceKernelCreateThread("load_thread", reloadCams, 0x30, 0x8000, 0, NULL);
 		if (ThreadIdR < 0 || sceKernelStartThread(ThreadIdR, 0, NULL) < 0){
 			ThreadIdR = -1;
 			reloadCams(0, nullptr);

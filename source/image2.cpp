@@ -846,7 +846,9 @@ namespace sprite{
 			bool preloadCamsStep(int maxImages){
 				int n = 0;
 				while (camPreloadIndex < camPreloadCount && n < maxImages){
-					camCacheGet(camPreloadPaths[camPreloadIndex]);
+					if (!camCacheGet(camPreloadPaths[camPreloadIndex]))
+						LOG("cam preload FAIL %s (wolne %dK, najw. blok %dK)\n", camPreloadPaths[camPreloadIndex],
+							(int)(sceKernelTotalFreeMemSize()/1024), (int)(sceKernelMaxFreeMemSize()/1024));
 					camPreloadIndex++;
 					n++;
 				}
@@ -1032,6 +1034,11 @@ namespace sprite{
 				cam2aPath.clear();
 				camCacheClear();
 				camPreloadIndex = 0;
+				loaded = false;
+				
+				camCacheClear();
+				camBaseOnly = mixerIsLowMem();
+				camPreloadIndex = camBaseOnly ? camPreloadMainStart : 0;
 				loaded = false;
 			}
 

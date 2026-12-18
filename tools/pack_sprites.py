@@ -38,7 +38,6 @@ MAGIC = b"FPS1"
 PNG_SIG = b"\x89PNG\r\n\x1a\n"
 
 # GU_PSM_5650=0, GU_PSM_8888=3, GU_PSM_4444=4, GU_PSM_5551=5
-# (identycznie jak w mixerze: format jest podawany przez wywolujacego)
 
 
 def align_up(value, alignment):
@@ -149,8 +148,8 @@ def build_archive(output, files, pixfmt=0):
             len(blob),
             width,
             height,
-            pixfmt,   # docelowy format GU_PSM_*
-            0    # flags
+            pixfmt,
+            0
         ])
 
         blobs.append(blob)
