@@ -10,7 +10,7 @@
 
 ~Welcome to your new summer job at Freddy Fazbear's Pizza, where kids and parents alike come for entertainment and food as far as the eye can see!
 
-This page contains a port of Five Nights at Freddy's to the Sony PlayStation®Portable™ (PSP). It runs on almost every PSP™ model - only on 2000, 3000, GO and Street with 64MB of RAM! This port runs on a PSP FAT with 32 MB of RAM, but some textures are missing due to insufficient free memory and the game can crash randomly.
+This page contains a port of Five Nights at Freddy's to the Sony PlayStation®Portable™ (PSP). It runs on every PSP™ model - on 2000, 3000, GO and Street with 64MB of RAM, and on 1000 with 32MB of RAM but some textures are missing due to insufficient free memory.
 
 ## About the port
 FNaF is a game by Scott Cawthon, originally the port was created by BasDEV/FreDEV and is heavily rewritten and modified by me, CODINGBOT_STUDIO!
