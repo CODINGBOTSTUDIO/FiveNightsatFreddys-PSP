@@ -1066,7 +1066,7 @@ namespace sprite{
 				cam2aPath.clear();
 
 				camCacheClear();
-				camBaseOnly = mixerIsLowMem();        // nie zakładamy, że ktoś ustawi tryb ponownie
+				camBaseOnly = mixerIsLowMem();
 				camPreloadIndex = camBaseOnly ? camPreloadMainStart : 0;
 				loaded = false;
 

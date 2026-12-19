@@ -60,10 +60,9 @@ namespace jumpscare{
             if (isSingle()){
                 creepyFrames += 1;
                 if (creepyFrames >= 300){
-                    sprite::n_jumpscare::unloadJumpscare();
-                    sfx::jumpscare::unloadJumpscareSound();
-                    sfx::jumpscare::unloadDeadSound();
-                    sceKernelExitGame();
+                    sfx::jumpscare::unloadJumpscare2Sound();
+                    initDeathScreen();
+                    whichFrame = 0;
                 }
                 return;
             }

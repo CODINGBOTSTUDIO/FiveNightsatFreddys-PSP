@@ -304,9 +304,9 @@ Image *newImage(int width, int height)
 
 Image *loadPngFormat(const char *filename, int format)
 {
-    int bpp = getImageBytesPerPixel(format);
-    const int isT4 = (format == GU_PSM_T4);
-    const int isT8 = (format == GU_PSM_T8);
+    volatile const int bpp = getImageBytesPerPixel(format);
+    volatile const int isT4 = (format == GU_PSM_T4);
+    volatile const int isT8 = (format == GU_PSM_T8);
     if (bpp == 0 && !isT4 && !isT8) {
         LOG("Unsupported PNG texture format: %d\n", format);
         return NULL;

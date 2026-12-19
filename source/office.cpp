@@ -568,17 +568,17 @@ namespace office{
 		}
 
 		void render(){
-			if (!active || hidden) return;
-			Image* l = image::n_noPower::noPower[frame];
-			Image* r = image::n_noPower::noPowerRight[frame];
-			if (l) drawSpriteAlpha(0, 0, 480, 272, l, (int)xPos[0], 0, 0);
-			if (r) drawSpriteAlpha(0, 0, 124, 272, r, (int)xPos[1], 0, 0);
-
-			if (leftDoorFrame > 0 || rightDoorFrame > 0){
-				office::render::renderDoors();
+			if (!active) return;
+			if (!hidden){
+				Image* l = image::n_noPower::noPower[frame];
+				Image* r = image::n_noPower::noPowerRight[frame];
+				if (l) drawSpriteAlpha(0, 0, 480, 272, l, (int)xPos[0], 0, 0);
+				if (r) drawSpriteAlpha(0, 0, 124, 272, r, (int)xPos[1], 0, 0);
 			}
 
-			office::render::renderPlush();
+			office::render::renderDoors();
+
+			if (!hidden) office::render::renderPlush();
 		}
 	}
 
