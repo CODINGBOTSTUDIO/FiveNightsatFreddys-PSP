@@ -35,6 +35,9 @@ ALIGN = 16
 
 MAGIC = b"FPS1"
 
+MAX_ENTRIES = 4096
+MAX_ARCHIVE_SIZE = 0xFFFFFFFF
+
 PNG_SIG = b"\x89PNG\r\n\x1a\n"
 
 # GU_PSM_5650=0, GU_PSM_8888=3, GU_PSM_4444=4, GU_PSM_5551=5
@@ -154,8 +157,8 @@ def build_archive(output, files, pixfmt=0):
 
         blobs.append(blob)
 
-    if len(entries) > 0xFFFFFFFF:
-        sys.exit("Za duzo plikow w archiwum")
+    if len(entries) > MAX_ENTRIES:
+        sys.exit(f"Za duzo plikow w archiwum (maks. {MAX_ENTRIES})")
 
     data_start = align_up(
         HEADER_SIZE + ENTRY_SIZE * len(entries),
@@ -187,14 +190,14 @@ def build_archive(output, files, pixfmt=0):
 
                 offset = fh.tell()
 
-                if offset > 0xFFFFFFFF:
+                if offset > MAX_ARCHIVE_SIZE:
                     sys.exit("Archiwum przekracza limit offsetu 4 GB")
 
                 entry[1] = offset
 
                 fh.write(blob)
 
-                if fh.tell() > 0xFFFFFFFF:
+                if fh.tell() > MAX_ARCHIVE_SIZE:
                     sys.exit("Archiwum przekracza limit 4 GB")
 
             fh.seek(0)
