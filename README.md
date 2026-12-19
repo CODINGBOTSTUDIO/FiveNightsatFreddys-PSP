@@ -18,6 +18,10 @@ The gameplay, mechanics, content, graphics, and sound are the same as in the ori
 
 The port is not just a straight decompilation, this project is a heavily rewritten and substantially re-engineered continuation of that work, with a new C++20 implementation of the game's systems, and then **audited event-by-event against the original Clickteam Fusion 2.5 event sheet**. That means the AI timers, the per-night animatronic level tables, the camera priority rules, easter eggs, and much more... all of it follows the original logic, down to quirks like the AI stalls on cameras and the Golden Freddy spawn roll. The current implementation has been extensively reworked, including its audio engine, memory management, threading, rendering pipeline, state machine and gameplay logic.
 
+### Adapts to PSP memory
+> “32 MB models are detected and supported.”
+At startup, the game probes available heap memory with real `malloc()` allocations and checks the remaining free memory. It selects `audio.bin` when there is enough memory, or the half-rate `audio_fat.bin` on lower-memory PSP-1000 systems. If loading the standard archive fails, it also falls back to the compact archive.
+
 ### Audio: a custom software mixer
 > “Audio does not go through any library.”
 The hand-written mixer in `source/mixer.cpp` mixes up to 32 voices in software on its own thread. It uses fixed-point resampling to convert supported source rates to 44.1 kHz, and supports 8- and 16-bit mono or stereo PCM, looping, pausing, and streamed playback. Short sounds are loaded into RAM; longer ambience and music can stream from disk in chunks, keeping their memory use low.
