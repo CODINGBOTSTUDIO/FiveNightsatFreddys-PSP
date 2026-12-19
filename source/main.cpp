@@ -1051,6 +1051,7 @@ auto main() -> int {
         sceCtrlReadBufferPositive(&ctrlData, 1);
 
         guMemoryUsed = 0;
+		sprite::UI::office::flushRetiredImages();
 		sceGuStart(GU_DIRECT, DisplayList);
 
         sceGuClearColor(0x000000);

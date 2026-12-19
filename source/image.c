@@ -38,6 +38,27 @@ void freeVRam(void *address, int length);
 
 extern Image *vimage[64];
 
+static SceUID vramOwner = -1;
+
+static inline int vramAllowed(void)
+{
+    return swizzleToVRam && vramOwner >= 0 && sceKernelGetThreadId() == vramOwner;
+}
+
+static inline void ramAllocAdd(int d)
+{
+    unsigned int intr = sceKernelCpuSuspendIntr();
+    imageRamAlloc += d;
+    sceKernelCpuResumeIntr(intr);
+}
+
+static inline void genBump(void)
+{
+    unsigned int intr = sceKernelCpuSuspendIntr();
+    imageGen++;
+    sceKernelCpuResumeIntr(intr);
+}
+
 #pragma pack(push, 1)
 typedef struct SpriteEntry {
     char     name[96];
@@ -164,7 +185,7 @@ static void pngAbortImage(Image *image, Color *out, size_t bytes)
             freeVRam(out, (int)bytes);
         } else {
             free(out);
-            imageRamAlloc -= (int)bytes;
+            ramAllocAdd(-(int)bytes);
         }
     }
     free(image);
@@ -275,9 +296,9 @@ Image *newImage(int width, int height)
 
     memset(image->data, 0, dataBytes);
 
-    imageRamAlloc += (int)dataBytes;
+    ramAllocAdd((int)dataBytes);
 
-    imageGen++;
+    genBump();
     return image;
 }
 
@@ -388,7 +409,7 @@ Image *loadPngFormat(const char *filename, int format)
     else
         bytes = align16Size((size_t)image->textureWidth * bufferHeight * bpp);
 
-    if (swizzleToVRam) {
+    if (vramAllowed()) {
         out = (Color *)allocVRam((int)bytes);
         if (out) {
             int slot = -1, i;
@@ -409,7 +430,7 @@ Image *loadPngFormat(const char *filename, int format)
             image = NULL;
             return pngFail(&png_ptr, &info_ptr, fp, (unsigned char*)memBuf);
         }
-        imageRamAlloc += (int)bytes;
+        ramAllocAdd((int)bytes);
     }
     memset(out, 0, bytes);
 
@@ -479,7 +500,7 @@ Image *loadPngFormat(const char *filename, int format)
 
     image->data = out;
     image->isSwizzled = 1;
-    imageGen++;
+    genBump();
 
     Image *result = image;
     png_destroy_read_struct(&png_ptr, &info_ptr, png_infopp_NULL);
@@ -537,12 +558,15 @@ void freeImage(Image *image)
             for (i = 0; i < 64; i++)
                 if (vimage[i] == image) vimage[i] = 0;
             freeVRam(image->data, (int)bytes);
+			
+			if (sceKernelGetThreadId() != vramOwner)
+                LOG("WARN: freeImage(vram) z obcego watku: %s\n", image->filename);
         } else {
             free(image->data);
-            imageRamAlloc -= (int)bytes;
+            ramAllocAdd(-(int)bytes);
         }
     }
-    imageGen++;
+    genBump();
     free(image);
 }
 
@@ -625,7 +649,8 @@ void reportVRam()
 
 void resetVRam()
 {
-	unsigned char *nextVRam = (unsigned char *)0x04000000 + 0x89000;
+	vramOwner = sceKernelGetThreadId();
+    unsigned char *nextVRam = (unsigned char *)0x04000000 + 0x89000;
     availableVRam = 0x200000 - 0x89000;
 
     while (vramBlock) {
@@ -775,7 +800,7 @@ void swizzleFast(Image *source)
 
     Color *out = NULL;
 
-    if (swizzleToVRam) {
+    if (vramAllowed()) {
         out = (Color *)allocVRam((int)dataBytes);
 
         if (out) {
@@ -803,7 +828,7 @@ void swizzleFast(Image *source)
         }
 
         source->vram = 0;
-        imageRamAlloc += (int)dataBytes;
+        ramAllocAdd((int)dataBytes);
     }
 
     memset( out, 0, dataBytes);
@@ -849,7 +874,7 @@ void swizzleFast(Image *source)
 		}
 	} else {
 		free(source->data);
-		imageRamAlloc -= oldDataBytes;
+		ramAllocAdd(-oldDataBytes);
 	}
 
     source->data = (Color *)out;

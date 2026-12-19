@@ -818,6 +818,33 @@ namespace sprite{
 				return !camBaseOnly || path.find("/animatronic/") == std::string::npos;
 			}
 
+			#define RETIRED_MAX 64
+			static Image* retiredImgs[RETIRED_MAX];
+			static int    retiredCount = 0;
+
+			static void retireImage(Image* img){
+				if (!img) return;
+				bool full = false;
+				unsigned int intr = sceKernelCpuSuspendIntr();
+				if (retiredCount < RETIRED_MAX) retiredImgs[retiredCount++] = img;
+				else full = true;
+				sceKernelCpuResumeIntr(intr);
+				if (full){
+					LOG("retireImage: kolejka pelna\n");
+					freeImage(img);
+				}
+			}
+
+			void flushRetiredImages(){
+				Image* tmp[RETIRED_MAX];
+				unsigned int intr = sceKernelCpuSuspendIntr();
+				int n = retiredCount;
+				for (int i = 0; i < n; ++i) tmp[i] = retiredImgs[i];
+				retiredCount = 0;
+				sceKernelCpuResumeIntr(intr);
+				for (int i = 0; i < n; ++i) freeImage(tmp[i]);
+			}
+
 			static void camSlotSet(int i, bool right, const std::string& path){
 				Image** slot = right ? &camsRight[i] : &cams[i];
 				bool* owned = right ? &camsRightOwned[i] : &camsOwned[i];
@@ -840,15 +867,20 @@ namespace sprite{
 				*owned = own;
 				*cur = path;
 
-				if (oldOwned && old) freeImage(old);
+				if (oldOwned && old) retireImage(old);
 			}
 
 			bool preloadCamsStep(int maxImages){
+				if (camBaseOnly && camPreloadIndex < camPreloadMainStart)
+					camPreloadIndex = camPreloadMainStart;
+
 				int n = 0;
 				while (camPreloadIndex < camPreloadCount && n < maxImages){
 					if (!camCacheGet(camPreloadPaths[camPreloadIndex]))
-						LOG("cam preload FAIL %s (wolne %dK, najw. blok %dK)\n", camPreloadPaths[camPreloadIndex],
-							(int)(sceKernelTotalFreeMemSize()/1024), (int)(sceKernelMaxFreeMemSize()/1024));
+						LOG("cam preload FAIL %s (wolne %dK, najw. blok %dK)\n",
+						    camPreloadPaths[camPreloadIndex],
+						    (int)(sceKernelTotalFreeMemSize() / 1024),
+						    (int)(sceKernelMaxFreeMemSize() / 1024));
 					camPreloadIndex++;
 					n++;
 				}
@@ -1032,14 +1064,13 @@ namespace sprite{
 				}
 				cam2aFlicker = nullptr;
 				cam2aPath.clear();
+
 				camCacheClear();
-				camPreloadIndex = 0;
-				loaded = false;
-				
-				camCacheClear();
-				camBaseOnly = mixerIsLowMem();
+				camBaseOnly = mixerIsLowMem();        // nie zakładamy, że ktoś ustawi tryb ponownie
 				camPreloadIndex = camBaseOnly ? camPreloadMainStart : 0;
 				loaded = false;
+
+				flushRetiredImages();
 			}
 
             Image *camNames[11] = {nullptr};

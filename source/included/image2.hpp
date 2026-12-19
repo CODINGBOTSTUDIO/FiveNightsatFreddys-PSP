@@ -207,6 +207,7 @@ namespace sprite{
             void unloadCams();
 			bool preloadCamsStep(int maxImages);
 			bool camsPreloaded();
+			void flushRetiredImages();
 			void setCamCacheMode(bool baseOnly);
 			void rerollPic();
 			int getPicRoll();

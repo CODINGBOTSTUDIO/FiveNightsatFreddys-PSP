@@ -18,7 +18,7 @@ namespace animatronic{
     bool locked = false;
     bool unloaded = false;
     static bool pendingOfficeUnload = false;
-	static bool reloadRequested = false;
+	static volatile int reloadPending = 0;
 
     static float sharedDirectionTimer = 0.0f;
     static int bonnieDirection = 1;
@@ -102,9 +102,16 @@ namespace animatronic{
 
 
         isMoving = false;
-        reloaded = true;
-        reloadRequested = false;
-        usingCams = false;
+
+		{
+			unsigned int intr = sceKernelCpuSuspendIntr();
+			reloadPending = 0;
+			reloaded = true;
+			isMoving = false;
+			sceKernelCpuResumeIntr(intr);
+		}
+
+		usingCams = false;
         leftClosed = false;
         rightClosed = false;
         jumpscaring = false;
@@ -178,48 +185,65 @@ namespace animatronic{
         }
     }
 
-    static volatile bool reloadThreadAlive = false;
+    static SceUID reloadSema = -1;
+
+    static void reloadWork(){
+        for (;;){
+            unsigned int intr = sceKernelCpuSuspendIntr();
+            int snap = reloadPending;
+            sceKernelCpuResumeIntr(intr);
+            if (snap <= 0) return;
+
+            if (!jumpscaring)
+                sprite::UI::office::loadCams(camera::isUsing ? camera::whichCamera : -1);
+
+            intr = sceKernelCpuSuspendIntr();
+            reloadPending -= snap;
+            if (reloadPending < 0) reloadPending = 0;
+            if (reloadPending == 0){ reloaded = true; isMoving = false; }
+            sceKernelCpuResumeIntr(intr);
+        }
+    }
 
     int reloadCams(SceSize, void*){
-        reloadThreadAlive = true;
-        while (!jumpscaring){
-            reloadRequested = false;
-            reloaded = false;
-            isMoving = true;
-
-            sprite::UI::office::loadCams(camera::isUsing ? camera::whichCamera : -1);
-
-            reloaded = true;
-            isMoving = false;
-
-            if (!reloadRequested) break;
+        for (;;){
+            if (sceKernelWaitSema(reloadSema, 1, 0) < 0) break;
+            while (sceKernelPollSema(reloadSema, 1) == 0) {}
+            reloadWork();
         }
-		
-		LOG("load_thread: wolny stos %d B\n", (int)sceKernelGetThreadStackFreeSize(0));
-
-        reloadThreadAlive = false;
         return 0;
+    }
+
+    static bool ensureReloadWorker(){
+        if (reloadSema >= 0 && ThreadIdR > 0) return true;
+        if (reloadSema < 0){
+            reloadSema = sceKernelCreateSema("reload_sema", 0, 0, 255, NULL);
+            if (reloadSema < 0) return false;
+        }
+        ThreadIdR = sceKernelCreateThread("load_thread", reloadCams, 0x30, 0x8000, 0, NULL);
+        if (ThreadIdR < 0 || sceKernelStartThread(ThreadIdR, 0, NULL) < 0){
+            if (ThreadIdR >= 0) sceKernelDeleteThread(ThreadIdR);
+            ThreadIdR = -1;
+            return false;
+        }
+        return true;
     }
 
     void setReload(){
         if (jumpscaring || office::blackout::active) return;
-		if (!reloaded){ reloadRequested = true; return; }
 
-		if (ThreadIdR > 0) {
-			if (reloadThreadAlive) {
-				reloadRequested = true;
-				return;
-			}
-			sceKernelDeleteThread(ThreadIdR);
-			ThreadIdR = -1;
-		}
+        unsigned int intr = sceKernelCpuSuspendIntr();
+        reloadPending++;
+        reloaded = false;
+        isMoving = true;
+        sceKernelCpuResumeIntr(intr);
 
-		ThreadIdR = sceKernelCreateThread("load_thread", reloadCams, 0x30, 0x8000, 0, NULL);
-		if (ThreadIdR < 0 || sceKernelStartThread(ThreadIdR, 0, NULL) < 0){
-			ThreadIdR = -1;
-			reloadCams(0, nullptr);
-		}
-	}
+        if (!ensureReloadWorker()){
+            reloadWork();
+            return;
+        }
+        sceKernelSignalSema(reloadSema, 1);
+    }
 
 	static void forcedDownTick() {
 		u64 now;
