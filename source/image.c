@@ -135,8 +135,10 @@ typedef struct PngMem {
 static void pngReadMem(png_structp png_ptr, png_bytep out, png_size_t len)
 {
     PngMem* m = (PngMem*)png_get_io_ptr(png_ptr);
-    if (m->pos + len > m->size)
+
+    if (m->pos > m->size || len > m->size - m->pos)
         png_error(png_ptr, "sprites.bin: odczyt poza koniec wpisu");
+
     memcpy(out, m->data + m->pos, len);
     m->pos += len;
 }
@@ -235,6 +237,35 @@ static unsigned short colorTo4444(Color c)
 {
     unsigned int r = c & 0xff, g = (c >> 8) & 0xff, b = (c >> 16) & 0xff, a = c >> 24;
     return (unsigned short)(C4(r) | (C4(g) << 4) | (C4(b) << 8) | (C4(a) << 12));
+}
+
+#define PAL_HASH_SIZE 512
+
+typedef struct {
+    uint32_t color;
+    int16_t  index;
+} PalHashSlot;
+
+static int palLookupOrAdd(PalHashSlot* tab, volatile unsigned int* pal,
+                          volatile int* palCount, int palMax, unsigned int c)
+{
+    uint32_t h = (c * 2654435761u) >> 23;
+
+    for (;;) {
+        PalHashSlot* s = &tab[h];
+        if (s->index < 0) {
+            if (*palCount >= palMax)
+                return -1;
+            int idx = (*palCount)++;
+            pal[idx] = c;
+            s->color = c;
+            s->index = (int16_t)idx;
+            return idx;
+        }
+        if (s->color == c)
+            return s->index;
+        h = (h + 1) & (PAL_HASH_SIZE - 1);
+    }
 }
 
 static size_t getImageDataBytes(const Image *image)
@@ -347,6 +378,13 @@ Image *loadPngFormat(const char *filename, int format)
     volatile int palCount = 1;
     pal[0] = 0;
 
+    PalHashSlot palHash[PAL_HASH_SIZE];
+    if (isT4 || isT8) {
+        memset(palHash, 0xFF, sizeof(palHash));
+        palHash[0].color = 0;
+        palHash[0].index = 0;
+    }
+
     unsigned int pngLine[512];
 
     if (setjmp(png_jmpbuf(png_ptr))) {
@@ -447,15 +485,9 @@ Image *loadPngFormat(const char *filename, int format)
             unsigned char *outb = (unsigned char *)out;
             for (x = 0; x < (int)width; x++) {
                 unsigned int c = pngLine[x];
-                int idx = -1;
-                for (int k = 0; k < palCount; k++)
-                    if (pal[k] == c) { idx = k; break; }
-                if (idx < 0) {
-                    if (palCount >= palMax)
-                        png_error(png_ptr, "palette: too many colors");
-                    pal[palCount] = c;
-                    idx = palCount++;
-                }
+                int idx = palLookupOrAdd(palHash, pal, &palCount, palMax, c);
+                if (idx < 0)
+                    png_error(png_ptr, "palette: too many colors");
                 size_t off = ((size_t)((y >> 3) * blocksPerRow + (x / blockPixW))) * 128
                            + (size_t)(y & 7) * 16 + (size_t)((x % blockPixW) >> (isT4 ? 1 : 0));
                 if (isT4) {
