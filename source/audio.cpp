@@ -171,7 +171,7 @@ namespace call {
             playOn(phoneCalls[nightIndex], CH_PHONE);
 
             if (phoneCallStartTick == 0) {
-                sceRtcGetCurrentTick(&phoneCallStartTick);
+                phoneCallStartTick = g_frameTick;
                 userMuted = false;
             }
         }
@@ -194,7 +194,7 @@ namespace call {
 		}
 
 		u64 now;
-		sceRtcGetCurrentTick(&now);
+		now = g_frameTick;
 		u64 elapsed = now - phoneCallStartTick;
 
 		if (userMuted){

@@ -49,7 +49,7 @@ namespace menu{
 			static const u64 INTERVAL_TICKS = (TICK_RESOLUTION * 8ULL) / 100ULL;
 
 			u64 now;
-			sceRtcGetCurrentTick(&now);
+			now = g_frameTick;
 
 			if (lastTick == 0) {
 				lastTick = now;
@@ -80,7 +80,7 @@ namespace menu{
 			static const u64 ALPHA_INTERVAL_TICKS = (TICK_RESOLUTION * 30ULL) / 100ULL;
 
 			u64 now;
-			sceRtcGetCurrentTick(&now);
+			now = g_frameTick;
 
 			if (lastAlphaTick == 0) {
 				lastAlphaTick = now;
@@ -145,7 +145,7 @@ namespace menu{
 			}
 
 			u64 now;
-			sceRtcGetCurrentTick(&now);
+			now = g_frameTick;
 
 			if (lastAlphaTick == 0 || now - lastAlphaTick >= ALPHA_INTERVAL_MICROS) {
 				lastAlphaTick = now;
@@ -172,7 +172,7 @@ namespace menu{
 
 		void animate() {
 			u64 now;
-			sceRtcGetCurrentTick(&now);
+			now = g_frameTick;
 
 			if (lastFrameTick == 0) {
 				lastFrameTick = lastAlphaTick = lastVisTick = now;

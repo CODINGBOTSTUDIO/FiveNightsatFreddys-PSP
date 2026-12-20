@@ -19,7 +19,7 @@ namespace sixam{
 
     static float elapsedSec(){
         u64 now;
-        sceRtcGetCurrentTick(&now);
+        now = g_frameTick;
         if (startTick == 0) startTick = now;
         return (float)(now - startTick) / 1000000.0f;
     }
@@ -39,7 +39,7 @@ namespace sixam{
 			static const int   TRAVEL  = 48;
 
 			u64 now;
-			sceRtcGetCurrentTick(&now);
+			now = g_frameTick;
 			if (startTick == 0) startTick = now;
 
 			float elapsed = (float)(now - startTick) / 1000000.0f;

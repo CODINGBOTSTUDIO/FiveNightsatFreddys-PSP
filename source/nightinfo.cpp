@@ -43,7 +43,7 @@ namespace nightinfo{
 			if (!active || finished) return;
 
 			u64 now;
-			sceRtcGetCurrentTick(&now);
+			now = g_frameTick;
 
 			if (lastFrameTick == 0){
 				lastFrameTick = now;

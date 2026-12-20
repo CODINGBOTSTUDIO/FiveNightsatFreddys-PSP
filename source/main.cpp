@@ -41,6 +41,8 @@ PSP_HEAP_SIZE_KB(-1024);
 
 unsigned int __attribute__((aligned(16))) DisplayList[16384];
 
+u64 g_frameTick = 0;
+
 static size_t guMemoryUsed = 0;
 static const size_t GU_MEMORY_LIMIT = 32 * 1024;
 
@@ -282,8 +284,7 @@ static void updateSaveWipe(const SceCtrlData& ctrlData){
     }
     if (wipeDone) return;
 
-    u64 now;
-    sceRtcGetCurrentTick(&now);
+    u64 now = g_frameTick;
     if (wipeHoldStart == 0){ wipeHoldStart = now; return; }
 
     if (now - wipeHoldStart >= WIPE_HOLD_MICROS){
@@ -548,8 +549,7 @@ static u64 circusTickResolution = 0;
 
 static u64 knockLast = 0;
 static void knockTick() {
-    u64 now;
-    sceRtcGetCurrentTick(&now);
+    u64 now = g_frameTick;
 
     if (knockLast == 0) {
         knockLast = now;
@@ -675,8 +675,7 @@ void handleOfficeState(SceCtrlData ctrlData) {
 		ambience::office::setEarieVolume(vol);
 	}
 
-	u64 nowTick;
-    sceRtcGetCurrentTick(&nowTick);
+	u64 nowTick = g_frameTick;
 
     if (circusTickResolution == 0) {
         circusTickResolution = sceRtcGetTickResolution();
@@ -1050,6 +1049,7 @@ auto main() -> int {
 
     while(true){
         sceCtrlReadBufferPositive(&ctrlData, 1);
+        sceRtcGetCurrentTick(&g_frameTick);
 
         guMemoryUsed = 0;
 		sprite::UI::office::flushRetiredImages();

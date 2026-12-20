@@ -66,7 +66,7 @@ namespace camera{
 
 		void update() {
 			u64 now;
-			sceRtcGetCurrentTick(&now);
+			now = g_frameTick;
 
 			if (lastTick == 0) {
 				lastTick = now;
@@ -281,7 +281,7 @@ namespace camera{
 
 		void update(){
 			u64 now;
-			sceRtcGetCurrentTick(&now);
+			now = g_frameTick;
 
 			if (lastToggleTick == 0){
 				lastToggleTick = now;
@@ -307,7 +307,7 @@ namespace camera{
 
 		void update(){
 			u64 now;
-			sceRtcGetCurrentTick(&now);
+			now = g_frameTick;
 
 			if (lastToggleTick == 0){
 				lastToggleTick = now;
@@ -333,7 +333,7 @@ namespace camera{
 
 		void update(){
 			u64 now;
-			sceRtcGetCurrentTick(&now);
+			now = g_frameTick;
 
 			if (lastToggleTick == 0){
 				lastToggleTick = now;
@@ -379,7 +379,7 @@ namespace camera{
 			}
 
 			u64 now;
-			sceRtcGetCurrentTick(&now);
+			now = g_frameTick;
 			if (lastCoinTick == 0 || now - lastCoinTick >= 1000000ULL) {
 				lastCoinTick = now;
 				coin = rand() % 3;
@@ -412,7 +412,7 @@ namespace camera{
 			if (!active) return;
 
 			u64 now;
-			sceRtcGetCurrentTick(&now);
+			now = g_frameTick;
 
 			if (lastFrameTick == 0){
 				lastFrameTick = now;
@@ -479,7 +479,7 @@ namespace camera{
 
 		void update(){
 			u64 now;
-			sceRtcGetCurrentTick(&now);
+			now = g_frameTick;
 			if (lastTick == 0){ lastTick = now; return; }
 
 			float dt = (float)(now - lastTick) / 1000000.0f;

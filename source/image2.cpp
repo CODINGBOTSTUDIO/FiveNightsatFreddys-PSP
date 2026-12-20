@@ -390,7 +390,7 @@ namespace sprite{
         Image *star = nullptr;
 
         void loadStar(){
-            loadOnce(star, loadPngT4, "romfs/gfx/menu/star.png");
+            loadOnce(star, loadPngT8, "romfs/gfx/menu/star.png");
         }
         void unloadStar(){
             freeImage(star);

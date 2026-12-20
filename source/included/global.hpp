@@ -30,6 +30,8 @@ extern "C" {
 
 using namespace std;
 
+extern u64 g_frameTick;
+
 template <typename T>
 std::string toString(const T& value) {
     std::ostringstream oss;

@@ -140,7 +140,7 @@ namespace office{
 
 		void animateFan(){
 			u64 now;
-			sceRtcGetCurrentTick(&now);
+			now = g_frameTick;
 
 			if (fanLastTick == 0){ fanLastTick = now; return; }
 
@@ -302,7 +302,7 @@ namespace office{
             if (clickCooldown > 0) return;
 
 			u64 now;
-			sceRtcGetCurrentTick(&now);
+			now = g_frameTick;
 
             if (rightEdge){
 				if (closingLeft == false && leftClosed == false){
@@ -350,7 +350,7 @@ namespace office{
 
         static u64 doorProgress(u64 start){
             u64 now;
-            sceRtcGetCurrentTick(&now);
+            now = g_frameTick;
             u64 elapsed = now - start;
             u64 p = (elapsed * (u64)doorSteps()) / DOOR_SLIDE_MICROS;
             u64 max = (u64)doorSteps();
@@ -458,7 +458,7 @@ namespace office{
 			music::n_ending::stopped = false;
 
 			u64 now;
-			sceRtcGetCurrentTick(&now);
+			now = g_frameTick;
 			enterPhase(Phase::Dark, now);
 
 			leftOn = rightOn = false;
@@ -504,7 +504,7 @@ namespace office{
 			if (openingRight) doors::openRight();
 
 			u64 now;
-			sceRtcGetCurrentTick(&now);
+			now = g_frameTick;
 
 			switch (phase){
 				case Phase::Dark:
@@ -638,7 +638,7 @@ namespace office{
 
 		void update(){
 			u64 now;
-			sceRtcGetCurrentTick(&now);
+			now = g_frameTick;
 
 			if (animatronic::goldenFreddy::visible && !gfWasVisible && phase == Phase::Idle){
 				start(now);

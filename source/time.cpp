@@ -30,7 +30,7 @@ namespace timegame{
     namespace update{
         void updateTime() {
             u64 now;
-            sceRtcGetCurrentTick(&now);
+            now = g_frameTick;
             if (lastTick == 0) { lastTick = now; return; }
 
             float dt = (float)(now - lastTick) / 1000000.0f;

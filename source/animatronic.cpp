@@ -35,7 +35,7 @@ namespace animatronic{
 
     void updateDeltaTime(){
         u64 now;
-		sceRtcGetCurrentTick(&now);
+		now = g_frameTick;
 
 		if (lastFrameTick == 0){
 			lastFrameTick = now;
@@ -247,7 +247,7 @@ namespace animatronic{
 
 	static void forcedDownTick() {
 		u64 now;
-		sceRtcGetCurrentTick(&now);
+		now = g_frameTick;
 		if (forcedDownLast == 0) { forcedDownLast = now; return; }
 		if (now - forcedDownLast < 30000000ULL) return;
 		forcedDownLast = now;
@@ -260,7 +260,7 @@ namespace animatronic{
 		if (office::blackout::active) return;
 
 		u64 now;
-		sceRtcGetCurrentTick(&now);
+		now = g_frameTick;
 		if (whisperLast == 0) { whisperLast = now; return; }
 		if (now - whisperLast < 100000ULL) return;
 		whisperLast = now;
@@ -292,7 +292,7 @@ namespace animatronic{
 		sfx::office::setKitchenVolume(vol);
 
 		u64 now;
-		sceRtcGetCurrentTick(&now);
+		now = g_frameTick;
 		if (kitchenClatterLast == 0) { kitchenClatterLast = now; return; }
 		if (now - kitchenClatterLast < 4000000ULL) return;
 		kitchenClatterLast = now;
@@ -309,7 +309,7 @@ namespace animatronic{
 		}
 
 		u64 now;
-		sceRtcGetCurrentTick(&now);
+		now = g_frameTick;
 		if (kitchenMusicLastPlay == 0) kitchenMusicLastPlay = now;
 
 		sfx::office::setKitchenMusicVolume((usingCams && camera::whichCamera == 9) ? 50 : 5);
@@ -411,7 +411,7 @@ namespace animatronic{
 
 	static void officePresenceTick(u64& last){
 		u64 now;
-		sceRtcGetCurrentTick(&now);
+		now = g_frameTick;
 		if (last == 0){ last = now; return; }
 		if (now - last >= 5000000ULL){
 			last = now;
@@ -541,7 +541,7 @@ namespace animatronic{
 
 		void checkOfficeAttack() {
 			u64 now;
-			sceRtcGetCurrentTick(&now);
+			now = g_frameTick;
 
 			if (lastOfficeCheckTick == 0) { lastOfficeCheckTick = now; return; }
 
@@ -1007,7 +1007,7 @@ namespace animatronic{
 
 		void updateSong(){
 			u64 nowTick;
-			sceRtcGetCurrentTick(&nowTick);
+			nowTick = g_frameTick;
 
 			if (pirateTickResolution == 0) {
 				pirateTickResolution = sceRtcGetTickResolution();

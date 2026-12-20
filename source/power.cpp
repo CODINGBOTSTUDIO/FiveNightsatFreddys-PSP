@@ -81,7 +81,7 @@ namespace power{
 
         void drainConstant(){
             u64 now;
-            sceRtcGetCurrentTick(&now);
+            now = g_frameTick;
             if (drainLastTick == 0){ drainLastTick = now; return; }
 
             float dt = (float)(now - drainLastTick) / 1000000.0f;
