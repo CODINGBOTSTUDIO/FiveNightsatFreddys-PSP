@@ -13,10 +13,9 @@
 This page contains a port of Five Nights at Freddy's to the Sony PlayStation®Portable™ (PSP). It runs on every PSP™ model - on 2000, 3000, GO and Street with 64MB of RAM, and on 1000 with 32MB of RAM but some textures are missing due to insufficient free memory.
 
 ## About the port
-FNaF is a game by Scott Cawthon, originally the port was created by BasDEV/FreDEV and is heavily rewritten and modified by me, CODINGBOT_STUDIO!
-The gameplay, mechanics, content, graphics, and sound are the same as in the original FNaF on Steam version v 1.132!
+Five Nights at Freddy's is a game originally created by Scott Cawthon. This unofficial PSP adaptation was initially developed by BasDEV/FreDEV and has since been extensively rewritten, redesigned and further developed by CODINGBOT_STUDIO. The project features a substantially reworked C++20 codebase, with a focus on performance, compatibility and bringing the Five Nights at Freddy's experience to the PlayStation Portable. The current version includes a redesigned audio engine, improved memory management, multithreading, an updated rendering pipeline, a reworked game state system and extensively refined gameplay mechanics.
 
-The port is not just a straight decompilation, this project is a heavily rewritten and substantially re-engineered continuation of that work, with a new C++20 implementation of the game's systems, and then **audited event-by-event against the original Clickteam Fusion 2.5 event sheet**. That means the AI timers, the per-night animatronic level tables, the camera priority rules, easter eggs, and much more... all of it follows the original logic, down to quirks like the AI stalls on cameras and the Golden Freddy spawn roll. The current implementation has been extensively reworked, including its audio engine, memory management, threading, rendering pipeline, state machine and gameplay logic.
+The port aims to preserve the familiar gameplay experience of the original PC release (Steam version v1.132), including its core mechanics, animatronic behavior, camera system, random events and other recognizable gameplay elements. Considerable effort has gone into recreating the original gameplay experience while adapting the implementation to the technical limitations and capabilities of the PSP hardware.
 
 ### Adapts to PSP memory
 > “32 MB models are detected and supported.”
