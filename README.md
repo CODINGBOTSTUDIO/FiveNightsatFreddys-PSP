@@ -10,7 +10,7 @@
 
 ~Welcome to your new summer job at Freddy Fazbear's Pizza, where kids and parents alike come for entertainment and food as far as the eye can see!
 
-This page contains a port of Five Nights at Freddy's to the Sony PlayStation®Portable™ (PSP). It runs on every PSP™ model - on 2000, 3000, GO and Street with 64MB of RAM, and on 1000 with 32MB of RAM but some textures are missing due to insufficient free memory.
+This page contains a port of Five Nights at Freddy's to the Sony PlayStation®Portable™ (PSP). It runs on every PSP™ model - on 2000, 3000, GO and Street with 64MB of RAM, and even on 1000 with 32MB of RAM!!
 
 ## About the port
 Five Nights at Freddy's is a game originally created by Scott Cawthon. This unofficial PSP adaptation was initially developed by BasDEV/FreDEV and has since been extensively rewritten, redesigned and further developed by CODINGBOT_STUDIO. The project features a substantially reworked C++20 codebase, with a focus on performance, compatibility and bringing the Five Nights at Freddy's experience to the PlayStation Portable. The current version includes a redesigned audio engine, improved memory management, multithreading, an updated rendering pipeline, a reworked game state system and extensively refined gameplay mechanics.
@@ -48,7 +48,6 @@ Each screen is represented by an explicit state in `state::Id`, with its own han
 
 ### More details from the code
 - The night clock and power drain use elapsed time from the PSP’s system tick, with a cap on unusually long frame times to prevent a single pause from advancing gameplay too far.
-- Power usage is calculated from active lights, closed doors, and the camera monitor. Higher nights add extra drain, and Foxy’s knocks apply an additional penalty.
 - A debug overlay can show display-list usage, VRAM use, free memory, and image RAM allocation. It can be toggled with **L + R**.
 - The save system tracks unlocks and stars for the standard nights and challenge modes, including the maximum custom-night challenge.
 
