@@ -798,7 +798,6 @@ namespace sprite{
 			static bool camsOwned[11] = {};
 			static bool camsRightOwned[11] = {};
 
-			/* camCache uzywaja dwa watki: glowny i load_thread. */
 			static SceUID camLock = -1;
 			static void camLockTake(){ if (camLock >= 0) sceKernelWaitSema(camLock, 1, 0); }
 			static void camLockGive(){ if (camLock >= 0) sceKernelSignalSema(camLock, 1); }

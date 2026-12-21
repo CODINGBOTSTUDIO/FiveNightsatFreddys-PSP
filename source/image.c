@@ -78,7 +78,6 @@ static uint32_t     g_spriteCount   = 0;
 static FILE*        g_spriteFp      = NULL;
 static int          g_spriteState   = 0;
 
-/* Jeden bufor na skompresowane PNG, przydzielany raz na starcie. */
 static unsigned char* g_readBuf = NULL;
 static uint32_t       g_readCap = 0;
 static SceUID         g_loadLock = -1;
@@ -88,9 +87,8 @@ static void releaseBuf(void* p)
     if (p != g_readBuf) free(p);
 }
 
-/* Stale bloki na doladowywane tekstury kamer (PSP 1000). */
-#define CAM_BIG_BYTES   278528   /* 512x272 5650 */
-#define CAM_SMALL_BYTES  69632   /* 128x272 5650 */
+#define CAM_BIG_BYTES   278528
+#define CAM_SMALL_BYTES  69632
 #define CAM_BIG_COUNT   6
 #define CAM_SMALL_COUNT 4
 #define CAM_POOL (CAM_BIG_COUNT + CAM_SMALL_COUNT)
@@ -618,7 +616,6 @@ Image *loadPng5650Cam(const char *filename)
     return loadPngLocked(filename, GU_PSM_5650, 1);
 }
 
-/* Wywolac raz, na samym poczatku, zanim sterta zostanie pofragmentowana. */
 void imageInit(int useCamPool)
 {
     int i;
