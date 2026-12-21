@@ -382,7 +382,7 @@ namespace sfx{
         }
         void playSwitch(){
 			if (!switchCam) return;
-            playOn(switchCam, CH_SCREECH);
+            playOn(switchCam, CH_CAM_CLOSE);
         }
 		void playGarble(){
 			Snd* g = garble[mixerIsLowMem() ? 0 : rand() % 3];

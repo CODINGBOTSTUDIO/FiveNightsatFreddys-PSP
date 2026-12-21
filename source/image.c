@@ -78,6 +78,56 @@ static uint32_t     g_spriteCount   = 0;
 static FILE*        g_spriteFp      = NULL;
 static int          g_spriteState   = 0;
 
+/* Jeden bufor na skompresowane PNG, przydzielany raz na starcie. */
+static unsigned char* g_readBuf = NULL;
+static uint32_t       g_readCap = 0;
+static SceUID         g_loadLock = -1;
+
+static void releaseBuf(void* p)
+{
+    if (p != g_readBuf) free(p);
+}
+
+/* Stale bloki na doladowywane tekstury kamer (PSP 1000). */
+#define CAM_BIG_BYTES   278528   /* 512x272 5650 */
+#define CAM_SMALL_BYTES  69632   /* 128x272 5650 */
+#define CAM_BIG_COUNT   6
+#define CAM_SMALL_COUNT 4
+#define CAM_POOL (CAM_BIG_COUNT + CAM_SMALL_COUNT)
+
+static void*  g_pool[CAM_POOL];
+static size_t g_poolSize[CAM_POOL];
+static int    g_poolUsed[CAM_POOL];
+
+static void* poolTake(size_t bytes)
+{
+    void* p = NULL;
+    int i;
+    unsigned int intr = sceKernelCpuSuspendIntr();
+    for (i = 0; i < CAM_POOL; i++)
+        if (g_pool[i] && !g_poolUsed[i] && g_poolSize[i] == bytes) {
+            g_poolUsed[i] = 1;
+            p = g_pool[i];
+            break;
+        }
+    sceKernelCpuResumeIntr(intr);
+    return p;
+}
+
+static int poolGive(void* p)
+{
+    int i, found = 0;
+    unsigned int intr = sceKernelCpuSuspendIntr();
+    for (i = 0; i < CAM_POOL; i++)
+        if (p && g_pool[i] == p) {
+            g_poolUsed[i] = 0;
+            found = 1;
+            break;
+        }
+    sceKernelCpuResumeIntr(intr);
+    return found;
+}
+
 static int spriteIndexInit(void)
 {
     if (g_spriteState != 0) return g_spriteState > 0;
@@ -114,6 +164,11 @@ static int spriteIndexInit(void)
     g_spriteCount   = count;
     g_spriteFp      = f;
     g_spriteState   = 1;
+
+    for (uint32_t i = 0; i < count; i++)
+        if (entries[i].size > g_readCap) g_readCap = entries[i].size;
+    g_readBuf = (unsigned char*)malloc(g_readCap);
+    if (!g_readBuf) g_readCap = 0;
     return 1;
 }
 
@@ -157,7 +212,7 @@ static Image *pngFail(png_structp *p, png_infop *i, FILE *fp, unsigned char *mem
 {
     png_destroy_read_struct(p, i, png_infopp_NULL);
     if (fp) fclose(fp);
-    free(mem);
+    releaseBuf(mem);
     return NULL;
 }
 
@@ -185,7 +240,7 @@ static void pngAbortImage(Image *image, Color *out, size_t bytes)
             for (i = 0; i < 64; i++)
                 if (vimage[i] == image) vimage[i] = 0;
             freeVRam(out, (int)bytes);
-        } else {
+        } else if (!poolGive(out)) {
             free(out);
             ramAllocAdd(-(int)bytes);
         }
@@ -333,7 +388,7 @@ Image *newImage(int width, int height)
     return image;
 }
 
-Image *loadPngFormat(const char *filename, int format)
+static Image *loadPngImpl(const char *filename, int format, int pooled)
 {
     volatile const int bpp = getImageBytesPerPixel(format);
     volatile const int isT4 = (format == GU_PSM_T4);
@@ -350,10 +405,11 @@ Image *loadPngFormat(const char *filename, int format)
 
     if (sent && g_spriteFp &&
         fseek(g_spriteFp, (long)sent->offset, SEEK_SET) == 0) {
-        memBuf = (unsigned char*)malloc(sent->size);
+        memBuf = (sent->size <= g_readCap) ? g_readBuf
+                                          : (unsigned char*)malloc(sent->size);
         if (memBuf &&
             fread(memBuf, 1, sent->size, g_spriteFp) != sent->size) {
-            free((void*)memBuf);
+            releaseBuf((void*)memBuf);
             memBuf = NULL;
         }
     }
@@ -364,7 +420,7 @@ Image *loadPngFormat(const char *filename, int format)
     }
 
     png_structp png_ptr = png_create_read_struct(PNG_LIBPNG_VER_STRING, NULL, NULL, NULL);
-    if (!png_ptr) { if (fp) fclose(fp); free((void*)memBuf); return NULL; }
+    if (!png_ptr) { if (fp) fclose(fp); releaseBuf((void*)memBuf); return NULL; }
     png_set_error_fn(png_ptr, (png_voidp)NULL, user_error_fn, user_warning_fn);
 
     png_infop info_ptr = png_create_info_struct(png_ptr);
@@ -447,7 +503,10 @@ Image *loadPngFormat(const char *filename, int format)
     else
         bytes = align16Size((size_t)image->textureWidth * bufferHeight * bpp);
 
-    if (vramAllowed()) {
+    if (pooled)
+        out = (Color *)poolTake(bytes);
+
+    if (!out && vramAllowed()) {
         out = (Color *)allocVRam((int)bytes);
         if (out) {
             int slot = -1, i;
@@ -537,8 +596,42 @@ Image *loadPngFormat(const char *filename, int format)
     Image *result = image;
     png_destroy_read_struct(&png_ptr, &info_ptr, png_infopp_NULL);
     if (fp) fclose(fp);
-    free((void*)memBuf);
+    releaseBuf((void*)memBuf);
     return result;
+}
+
+static Image *loadPngLocked(const char *filename, int format, int pooled)
+{
+    if (g_loadLock >= 0) sceKernelWaitSema(g_loadLock, 1, 0);
+    Image *img = loadPngImpl(filename, format, pooled);
+    if (g_loadLock >= 0) sceKernelSignalSema(g_loadLock, 1);
+    return img;
+}
+
+Image *loadPngFormat(const char *filename, int format)
+{
+    return loadPngLocked(filename, format, 0);
+}
+
+Image *loadPng5650Cam(const char *filename)
+{
+    return loadPngLocked(filename, GU_PSM_5650, 1);
+}
+
+/* Wywolac raz, na samym poczatku, zanim sterta zostanie pofragmentowana. */
+void imageInit(int useCamPool)
+{
+    int i;
+    g_loadLock = sceKernelCreateSema("png_lock", 0, 1, 1, NULL);
+    spriteIndexInit();
+    if (!useCamPool) return;
+    for (i = 0; i < CAM_POOL; i++) {
+        size_t bytes = (i < CAM_BIG_COUNT) ? CAM_BIG_BYTES : CAM_SMALL_BYTES;
+        g_pool[i] = memalign(16, bytes);
+        if (!g_pool[i]) continue;
+        g_poolSize[i] = bytes;
+        ramAllocAdd((int)bytes);
+    }
 }
 
 Image *loadPng(const char *filename)
@@ -593,7 +686,7 @@ void freeImage(Image *image)
 			
 			if (sceKernelGetThreadId() != vramOwner)
                 LOG("WARN: freeImage(vram) z obcego watku: %s\n", image->filename);
-        } else {
+        } else if (!poolGive(image->data)) {
             free(image->data);
             ramAllocAdd(-(int)bytes);
         }

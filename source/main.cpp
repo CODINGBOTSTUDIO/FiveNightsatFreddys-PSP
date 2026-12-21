@@ -224,10 +224,17 @@ void initEngine(){
 	mixerInitAuto();
 }
 
+extern "C" void imageInit(int useCamPool);
+namespace sprite { namespace UI { namespace office { void reserveCamPaths(); }}}
+
 void initGame(){
     save::file();
 
+    // Wszystko, co zyje do konca programu, ladujemy najpierw.
+    imageInit(mixerIsLowMem() ? 1 : 0);
+    sprite::UI::office::reserveCamPaths();
     image::global::n_static::loadStatic();
+    image::global::n_static2::loadStatic2();
     image::warning::loadWarning();
 	sfx::menu::loadMenuSfx();
 }
@@ -411,12 +418,12 @@ void handleMenuState(SceCtrlData ctrlData){
     if (menu::menuCursor::warningMode){
         menu::render::renderLogo();
 
-        drawSpriteAlphaScaled(0, 0, 357, 36, image::menu::warning, 62, 150, 0, 0.3f);
-        drawSpriteAlphaScaled(0, 0, 48, 34, image::menu::warnNo,  62, 175, 0, 0.4f);
-        drawSpriteAlphaScaled(0, 0, 76, 34, image::menu::warnYes, 62, 205, 0, 0.4f);
+        drawSpriteAlphaScaled(0, 0, 357, 36, image::menu::warning, 64, 153, 0, 0.3f);
+        drawSpriteAlphaScaled(0, 0, 48, 34, image::menu::warnNo,  64, 178, 0, 0.38f);
+        drawSpriteAlphaScaled(0, 0, 76, 34, image::menu::warnYes, 64, 208, 0, 0.38f);
 
-        const int warnY = (menu::menuCursor::warnSel == 0) ? 205 : 175;
-        drawSpriteAlphaScaled(0, 0, 43, 26, image::menu::selectionCursor, 30, warnY, 0, 0.5f);
+        const int warnY = (menu::menuCursor::warnSel == 0) ? 208 : 178;
+        drawSpriteAlphaScaled(0, 0, 43, 26, image::menu::selectionCursor, 34, warnY, 0, 0.43f);
 
         if (cursorMoveTime <= 0){
             switch (ctrlData.Buttons){

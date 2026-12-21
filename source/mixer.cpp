@@ -100,6 +100,8 @@ namespace {
 		return true;
 	}
 
+	typedef int16_t __attribute__((may_alias)) AliasedI16;
+
 	inline int readSample(const Snd* s, uint32_t frame, uint32_t channel) {
 		const Entry* e = s->e;
 		uint32_t channels = entryChannels(e);
@@ -113,15 +115,7 @@ namespace {
 			return ((int)s->buf[index] - 128) << 8;
 		}
 
-		int16_t sample;
-
-		memcpy(
-			&sample,
-			s->buf + index * 2,
-			sizeof(sample)
-		);
-
-		return sample;
+		return *(const AliasedI16*)(s->buf + index * 2);
 	}
 
 	const Entry* findEntry(const char* name) {
@@ -232,12 +226,22 @@ namespace {
 		for (int i = 0; i < n; ++i) {
 			if (count == 0) break;
 
+			uint32_t next = head + 1;
+			if (next >= cap) next -= cap;
+			const bool haveNext = count > 1;
+
 			int l, r;
 			if (st) {
-				l = readSample(s, head, 0);
-				r = readSample(s, head, 1);
+				int l0 = readSample(s, head, 0);
+				int r0 = readSample(s, head, 1);
+				int l1 = haveNext ? readSample(s, next, 0) : l0;
+				int r1 = haveNext ? readSample(s, next, 1) : r0;
+				l = l0 + (int)(((int64_t)(l1 - l0) * frac) >> 16);
+				r = r0 + (int)(((int64_t)(r1 - r0) * frac) >> 16);
 			} else {
-				l = r = readSample(s, head, 0);
+				int s0 = readSample(s, head, 0);
+				int s1 = haveNext ? readSample(s, next, 0) : s0;
+				l = r = s0 + (int)(((int64_t)(s1 - s0) * frac) >> 16);
 			}
 			mix[i * 2]     += (l * vol) >> 8;
 			mix[i * 2 + 1] += (r * vol) >> 8;
@@ -272,12 +276,22 @@ namespace {
 				if (!s->loop || frames == 0) { deactivate(s); return; }
 				frame -= frames;
 			}
+
+			uint32_t next = frame + 1;
+			if (next >= frames) next = s->loop ? 0 : frame;
+
 			int l, r;
 			if (st) {
-				l = readSample(s, frame, 0);
-				r = readSample(s, frame, 1);
+				int l0 = readSample(s, frame, 0);
+				int r0 = readSample(s, frame, 1);
+				int l1 = readSample(s, next, 0);
+				int r1 = readSample(s, next, 1);
+				l = l0 + (int)(((int64_t)(l1 - l0) * frac) >> 16);
+				r = r0 + (int)(((int64_t)(r1 - r0) * frac) >> 16);
 			} else {
-				l = r = readSample(s, frame, 0);
+				int s0 = readSample(s, frame, 0);
+				int s1 = readSample(s, next, 0);
+				l = r = s0 + (int)(((int64_t)(s1 - s0) * frac) >> 16);
 			}
 			mix[i * 2]     += (l * vol) >> 8;
 			mix[i * 2 + 1] += (r * vol) >> 8;
@@ -545,7 +559,9 @@ void sndSetVolume(Snd* s, int percent) {
     if (!s) return;
     if (percent < 0) percent = 0;
     if (percent > 100) percent = 100;
+    lock();
     s->vol = percent * 256 / 100;
+    unlock();
 }
 bool sndPlaying(Snd* s) { return s && s->active; }
 

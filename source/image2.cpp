@@ -2,6 +2,8 @@
 #include "included/mixer.hpp"
 #include <map>
 
+extern "C" Image* loadPng5650Cam(const char* filename);
+
 #ifdef FNAF_DEBUG
     #define LOG(...) printf(__VA_ARGS__)
 #else
@@ -796,6 +798,11 @@ namespace sprite{
 			static bool camsOwned[11] = {};
 			static bool camsRightOwned[11] = {};
 
+			/* camCache uzywaja dwa watki: glowny i load_thread. */
+			static SceUID camLock = -1;
+			static void camLockTake(){ if (camLock >= 0) sceKernelWaitSema(camLock, 1, 0); }
+			static void camLockGive(){ if (camLock >= 0) sceKernelSignalSema(camLock, 1); }
+
 			static Image* camCacheGet(const std::string& path){
 				auto it = camCache.find(path);
 				if (it != camCache.end()) return it->second;
@@ -857,7 +864,7 @@ namespace sprite{
 				if (useCacheForPath(path)){
 					img = camCacheGet(path);
 				} else {
-					img = loadPng5650((path + ".png").c_str());
+					img = loadPng5650Cam((path + ".png").c_str());
 					own = true;
 				}
 
@@ -870,13 +877,25 @@ namespace sprite{
 				if (oldOwned && old) retireImage(old);
 			}
 
+			void reserveCamPaths(){
+				if (camLock < 0) camLock = sceKernelCreateSema("cam_lock", 0, 1, 1, NULL);
+				for (int i = 0; i < 11; i++) {
+					camPath[i].reserve(96);
+					camRightPath[i].reserve(96);
+				}
+				cam2aPath.reserve(96);
+			}
+
 			bool preloadCamsStep(int maxImages){
 				if (camBaseOnly && camPreloadIndex < camPreloadMainStart)
 					camPreloadIndex = camPreloadMainStart;
 
 				int n = 0;
 				while (camPreloadIndex < camPreloadCount && n < maxImages){
-					if (!camCacheGet(camPreloadPaths[camPreloadIndex]))
+					camLockTake();
+					Image* pre = camCacheGet(camPreloadPaths[camPreloadIndex]);
+					camLockGive();
+					if (!pre)
 						LOG("cam preload FAIL %s (wolne %dK, najw. blok %dK)\n",
 						    camPreloadPaths[camPreloadIndex],
 						    (int)(sceKernelTotalFreeMemSize() / 1024),
@@ -924,6 +943,7 @@ namespace sprite{
 
             void loadCams(int viewCam) {
 				(void)viewCam;
+				camLockTake();
 
                 auto getPath = [](const std::string& basePath, const std::string& suffix) -> std::string {
                     return "romfs/gfx/office/camera/" + basePath + suffix;
@@ -1049,9 +1069,11 @@ namespace sprite{
 				if (foxyRunWanted && !foxyRunLoaded) loadFoxyRun();
 
                 loaded = true;
+				camLockGive();
             }
 
             void unloadCams(){
+				camLockTake();
 				for (int i = 0; i < 11; i++) {
 					if (camsOwned[i] && cams[i]) freeImage(cams[i]);
 					if (camsRightOwned[i] && camsRight[i]) freeImage(camsRight[i]);
@@ -1071,6 +1093,7 @@ namespace sprite{
 				loaded = false;
 
 				flushRetiredImages();
+				camLockGive();
 			}
 
             Image *camNames[11] = {nullptr};

@@ -95,24 +95,24 @@ namespace menu{
 		}
 
         void renderLogo() {
-            drawSpriteAlphaScaled(0, 0, 201, 212, image::menu::logo, 62, 25, 0, 0.4f);
+            drawSpriteAlphaScaled(0, 0, 201, 212, image::menu::logo, 64, 30, 0, 0.38f);
         }
 
         void renderCopyright() {
-            drawSpriteAlphaScaled(0, 0, 226, 14, image::menu::copyright, 330, 255, 0, 0.6f);
+            drawSpriteAlphaScaled(0, 0, 226, 14, image::menu::copyright, 360, 255, 0, 0.51f);
         }
 
         void renderTip() {
             if (!image::menu::tip) return;
-            drawSpriteAlphaScaled(0, 0, 336, 21, image::menu::tip, 180, 255, 0, 0.4f);
+            drawSpriteAlphaScaled(0, 0, 336, 21, image::menu::tip, 180, 255, 0, 0.45f);
         }
 
         void renderStars() {
-            const int startX = 62;
-            const int starSpacing = 30;
+            const int startX = 64;
+            const int starSpacing = 28;
 
             for (int i = 0; i < save::starAmount && i < 3; ++i) {
-                drawSpriteAlphaScaled(0, 0, 57, 55, sprite::menu::star, startX + i * starSpacing, 115, 0, 0.4f);
+                drawSpriteAlphaScaled(0, 0, 57, 55, sprite::menu::star, startX + i * starSpacing, 117, 0, 0.38f);
             }
         }
     }
@@ -269,7 +269,7 @@ namespace menu{
 		bool warningMode = false;
 		int warnSel = 0;
 
-		static const int cursorY[4] = {150, 175, 205, 230};
+		static const int cursorY[4] = {153, 180, 210, 235};
 
 		inline void updateCursorLimit() {
 
@@ -322,26 +322,26 @@ namespace menu{
         }
 
         void renderCursor(){
-            drawSpriteAlphaScaled(0, 0, 204, 34, image::menu::selectionText[0], 62, 175, 0, 0.4f);
-			drawSpriteAlphaScaled(0, 0, 203, 33, image::menu::selectionText[1], 62, 150, 0, 0.4f);
+            drawSpriteAlphaScaled(0, 0, 204, 34, image::menu::selectionText[0], 64, 178, 0, 0.38f);
+			drawSpriteAlphaScaled(0, 0, 203, 33, image::menu::selectionText[1], 64, 153, 0, 0.38f);
 
 			if (save::mode1Unlocked)
-				drawSpriteAlphaScaled(0, 0, 227, 44, image::menu::selectionText[2], 62, 205, 0, 0.4f);
+				drawSpriteAlphaScaled(0, 0, 227, 44, image::menu::selectionText[2], 64, 208, 0, 0.38f);
 
 			if (save::mode2Unlocked)
-				drawSpriteAlphaScaled(0, 0, 306, 44, image::menu::selectionText[3], 62, 230, 0, 0.4f);
+				drawSpriteAlphaScaled(0, 0, 306, 44, image::menu::selectionText[3], 64, 233, 0, 0.38f);
 
 			if (cursorPos == 1 && !onUnlocks) {
-				drawSpriteAlphaScaled(0, 0, 63, 22, text::global::Night, 62, 193, 0, 0.5f);
-				drawSpriteAlphaScaled(0, 0, 20, 20, text::global::nightNumbersNormal[save::whichNight], 100, 192, 0, 0.5f);
+				drawSpriteAlphaScaled(0, 0, 63, 22, text::global::Night, 64, 195, 0, 0.5f);
+				drawSpriteAlphaScaled(0, 0, 20, 20, text::global::nightNumbersNormal[save::whichNight], 102, 194, 0, 0.5f);
 			}
 
-			drawSpriteAlphaScaled(0, 0, 170, 34, image::menu::selectionText[4], 397, 231, 0, 0.4f);
+			drawSpriteAlphaScaled(0, 0, 170, 34, image::menu::selectionText[4], 397, 234, 0, 0.38f);
 
 			if (onUnlocks){
-				drawSpriteAlphaScaled(0, 0, 43, 26, image::menu::selectionCursor, 366, 231, 0, 0.5f);
+				drawSpriteAlphaScaled(0, 0, 43, 26, image::menu::selectionCursor, 368, 235, 0, 0.43f);
 			} else {
-				drawSpriteAlphaScaled(0, 0, 43, 26, image::menu::selectionCursor, 30, posY, 0, 0.5f);
+				drawSpriteAlphaScaled(0, 0, 43, 26, image::menu::selectionCursor, 34, posY, 0, 0.43f);
 			}
 		}
 
