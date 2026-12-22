@@ -7,6 +7,7 @@
 ![Platform](https://img.shields.io/badge/Platform-PSP-purple)
 ![Status](https://img.shields.io/badge/Type-Homebrew-yellow)
 ![Price](https://img.shields.io/badge/Price-Free-darkred)
+![ItsMe](https://img.shields.io/badge/ItsMe-gold)
 
 ~Welcome to your new summer job at Freddy Fazbear's Pizza, where kids and parents alike come for entertainment and food as far as the eye can see!
 
@@ -91,7 +92,16 @@ Copy folder to ms0:/PSP/GAME/ and launch from Game menu; or open EBOOT.PBP in PP
 Scott Cawthon (original Five Nights at Freddy's creator), BasDEV/FreDEV (original PSP port author), CODINGBOT_STUDIO (rewrite, re-engineering and ongoing development),
 OSLib MODv2 / PSPDEV authors, tools/pack_audio.py for the FPK2 packer.
 
-**PSP Game Tester (MaxFury-939)**
+<table>
+  <tr>
+    <th></th></th>
+    <th></th>
+  </tr>
+  <tr>
+    <td>PSP Game Tester</td>
+    <td>MaxFury-939</td>
+  </tr>
+</table>
 
 This is unofficial homebrew not associated with Scott Cawthon/Steel Wool Studios or Sony Group Corporation.
 Run at your own risk! It comes with no warranty of any kind. I take no responsibility for any damage or issues that may occur while using this software, 
