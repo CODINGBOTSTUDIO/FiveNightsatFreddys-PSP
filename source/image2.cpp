@@ -1340,9 +1340,9 @@ namespace sprite{
             }
 
             void loadActions(){
-                loadOnce(create, loadPng5650, "romfs/gfx/customnight/ui/create.png");
+                loadOnce(create, loadPngT8, "romfs/gfx/customnight/ui/create.png");
 
-                loadOnce(exit, loadPng5650, "romfs/gfx/customnight/ui/exit.png");
+                loadOnce(exit, loadPngT8, "romfs/gfx/customnight/ui/exit.png");
             }
             void unloadActions(){
                 freeImage(create);

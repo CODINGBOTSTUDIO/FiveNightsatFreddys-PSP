@@ -10,7 +10,6 @@ namespace customnight{
     void reset();
 
     namespace render {
-        inline void drawCheckedSprite(Image *sprite, int srcX, int srcY, int width, int height, int destX, int destY, int options);
         void renderHeads();
         void renderReticle();
         void renderInstructions();

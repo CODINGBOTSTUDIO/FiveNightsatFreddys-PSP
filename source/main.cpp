@@ -354,7 +354,7 @@ void handleMenuState(SceCtrlData ctrlData){
             drawSpriteAlphaScaled(0, 0, 190, 80, image::menu::plushCursor, plushX[menu::plush::selected], plushY, 0, 0.5f);
         }
 
-		drawSpriteAlpha(0, 0, 69, 18, sprite::UI::customnight::exit, 380, 242, 0);
+		drawSpriteAlphaScaled(0, 0, 115, 34, sprite::UI::customnight::exit, 395, 242, 0, 0.5f);
 
         if (unlockRow == 0){
             const int selCX = cheatX[menu::cheats::selected] + (int)(cheatW[menu::cheats::selected] * cheatScale) / 2;

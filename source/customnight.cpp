@@ -23,55 +23,47 @@ namespace customnight{
 	};
 
     namespace render {
-        inline void drawCheckedSprite(Image *sprite, int srcX, int srcY, int width, int height, int destX, int destY, int options) {
-            if (sprite) {
-                drawSpriteAlpha(srcX, srcY, width, height, sprite, destX, destY, options);
-            } else {
-                std::cerr << "Warning: Null sprite passed to drawCheckedSprite!" << std::endl;
-            }
-        }
-
         void renderHeads() {
             if (!mustCrash) {
                 for (int i = 0; i < 4; ++i) {
-                    drawCheckedSprite(sprite::UI::customnight::icons[i], 0, 0, 60, 60, 60 + (i * 100), 80, 0);
+                    drawSpriteAlpha(0, 0, 60, 60, sprite::UI::customnight::icons[i], 60 + (i * 100), 86, 0);
                 }
             }
         }
 
         void renderReticle() {
             if (!mustCrash) {
-                drawCheckedSprite(sprite::UI::customnight::reticle, 0, 0, 60, 60, actualReticlePosition, 80, 0);
+                drawSpriteAlpha(0, 0, 60, 60, sprite::UI::customnight::reticle, actualReticlePosition, 86, 0);
             }
         }
 
         void renderInstructions() {
             if (!mustCrash) {
-                drawCheckedSprite(sprite::UI::customnight::instructions[0], 0, 0, 13, 20, 10, 10, 0);
-                drawCheckedSprite(sprite::UI::customnight::instructions[1], 0, 0, 13, 20, 457, 10, 0);
+                drawSpriteAlpha(0, 0, 13, 20, sprite::UI::customnight::instructions[0], 10, 10, 0);
+                drawSpriteAlpha(0, 0, 13, 20, sprite::UI::customnight::instructions[1], 457, 10, 0);
             }
         }
 
         void renderTitle() {
             if (!mustCrash) {
-				drawSpriteAlphaScaled(0, 0, 384, 44, sprite::UI::customnight::title, 160, 25, 0, 0.4f);
+				drawSpriteAlphaScaled(0, 0, 384, 44, sprite::UI::customnight::title, 175, 40, 0, 0.35f);
             }
         }
 
         void renderNames() {
 			if (mustCrash) return;
-			drawSpriteAlphaScaled(0, 0, 149, 44, sprite::UI::customnight::names[0], 60,  55, 0, 0.4f);
-			drawSpriteAlphaScaled(0, 0, 150, 34, sprite::UI::customnight::names[1], 160, 55, 0, 0.4f);
-			drawSpriteAlphaScaled(0, 0, 124, 34, sprite::UI::customnight::names[2], 265, 55, 0, 0.4f);
-			drawSpriteAlphaScaled(0, 0,  97, 42, sprite::UI::customnight::names[3], 370, 55, 0, 0.4f);
+			drawSpriteAlphaScaled(0, 0, 149, 44, sprite::UI::customnight::names[0], 65,  64, 0, 0.35f);
+			drawSpriteAlphaScaled(0, 0, 150, 34, sprite::UI::customnight::names[1], 165, 64, 0, 0.35f);
+			drawSpriteAlphaScaled(0, 0, 124, 34, sprite::UI::customnight::names[2], 270, 64, 0, 0.35f);
+			drawSpriteAlphaScaled(0, 0,  97, 42, sprite::UI::customnight::names[3], 375, 64, 0, 0.35f);
 		}
 
         void renderArrows() {
             if (!mustCrash) {
                 for (int i = 0; i < 4; ++i) {
                     int xBase = 60 + (i * 100);
-					drawSpriteAlphaScaled(0, 0, 34, 52, sprite::UI::customnight::arrows[0], xBase, 160, 0, 0.4f);
-					drawSpriteAlphaScaled(0, 0, 34, 52, sprite::UI::customnight::arrows[1], xBase + 48, 160, 0, 0.4f);
+					drawSpriteAlphaScaled(0, 0, 34, 52, sprite::UI::customnight::arrows[0], xBase, 173, 0, 0.4f);
+					drawSpriteAlphaScaled(0, 0, 34, 52, sprite::UI::customnight::arrows[1], xBase + 48, 173, 0, 0.4f);
                 }
             }
         }
@@ -79,9 +71,9 @@ namespace customnight{
         void renderText() {
             if (!mustCrash) {
                 for (int i = 0; i < 4; ++i) {
-					drawSpriteAlphaScaled(0, 0, 197, 25, sprite::UI::customnight::levelDesc, 60 + (i * 100), 152, 0, 0.25f);
+					drawSpriteAlphaScaled(0, 0, 197, 25, sprite::UI::customnight::levelDesc, 60 + (i * 100), 160, 0, 0.31f);
                 }
-				drawSpriteAlphaScaled(0, 0, 411, 14, sprite::UI::customnight::difficulty, 60, 212, 0, 0.8f);
+				drawSpriteAlphaScaled(0, 0, 411, 14, sprite::UI::customnight::difficulty, 60, 225, 0, 0.8f);
             }
         }
 
@@ -90,22 +82,22 @@ namespace customnight{
 			static const int offsetX[4] = { 88, 188, 288, 388 };
 			for (int i = 0; i < 4; ++i) {
 				const int v = (int)*kLevel[i];
-				drawCheckedSprite(text::global::nightNumbersNormal[v % 10], 0, 0, 20, 20, offsetX[i], 160, 0);
+				drawSpriteAlpha(0, 0, 20, 20, text::global::nightNumbersNormal[v % 10], offsetX[i], 173, 0);
 				if (v > 9)
-					drawCheckedSprite(text::global::nightNumbersNormal[v / 10], 0, 0, 20, 20, offsetX[i] - 15, 160, 0);
+					drawSpriteAlpha(0, 0, 20, 20, text::global::nightNumbersNormal[v / 10], offsetX[i] - 15, 173, 0);
 			}
 		}
 
         void renderActions() {
             if (!mustCrash) {
-                drawCheckedSprite(sprite::UI::customnight::create, 0, 0, 78, 18, 380, 242, 0);
-                drawCheckedSprite(sprite::UI::customnight::exit, 0, 0, 69, 18, 10, 242, 0);
+                drawSpriteAlphaScaled(0, 0, 147, 34, sprite::UI::customnight::create, 380, 242, 0, 0.5f);
+                drawSpriteAlphaScaled(0, 0, 115, 34, sprite::UI::customnight::exit, 25, 242, 0, 0.5f);
             }
         }
 
         void renderGoldenFreddy() {
 			if (!mustCrash) return;
-			drawCheckedSprite(sprite::UI::customnight::goldFreddy, 0, 0, 480, 272, 0, 0, 0);
+			drawSpriteAlpha(0, 0, 480, 272, sprite::UI::customnight::goldFreddy, 0, 0, 0);
 			if (crashDelay <= 0) sceKernelExitGame();
 			else                 crashDelay -= 1;
 		}
