@@ -470,6 +470,10 @@ namespace sprite{
 
         void loadDoors(){
 			const bool lowMem = mixerIsLowMem();
+			static const bool lowMemFrames[14] = {
+				true, false, false, true, false, true, false, true,
+				false, true, false, true, false, true
+			};
 			static const char* doorLPaths[] = {
 				"romfs/gfx/office/doors/left/door_0.png",
 				"romfs/gfx/office/doors/left/door_1.png",
@@ -488,7 +492,7 @@ namespace sprite{
 			};
 			for (int i = 0; i < 14; i++) {
 				if (doorLeft[i]) continue;
-				if (lowMem && (i & 1)) continue;
+				if (lowMem && !lowMemFrames[i]) continue;
 				doorLeft[i] = loadPng4444(doorLPaths[i]);
 				if (!doorLeft[i]) {
 					LOG("WARNING: failed to load %s\n", doorLPaths[i]);
@@ -514,7 +518,7 @@ namespace sprite{
 			};
 			for (int i = 0; i < 14; i++) {
 				if (doorRight[i]) continue;
-				if (lowMem && (i & 1)) continue;
+				if (lowMem && !lowMemFrames[i]) continue;
 				doorRight[i] = loadPng4444(doorRPaths[i]);
 				if (!doorRight[i]) {
 					LOG("WARNING: failed to load %s\n", doorRPaths[i]);

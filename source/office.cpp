@@ -344,9 +344,14 @@ namespace office{
 			}
         }
 
-        static int doorSteps(){    return mixerIsLowMem() ? 6 : 13; }
-        static int doorFrameStep(){ return mixerIsLowMem() ? 2 : 1; }
-        static int doorLastFrame(){ return mixerIsLowMem() ? 12 : 13; }
+        static int doorSteps(){ return mixerIsLowMem() ? 6 : 13; }
+
+        static int doorFrameAt(u64 step){
+            if (!mixerIsLowMem()) return (int)step;
+            static const int lowFrames[7] = { 0, 3, 5, 7, 9, 11, 13 };
+            if (step > 6) step = 6;
+            return lowFrames[step];
+        }
 
         static u64 doorProgress(u64 start){
             u64 now;
@@ -359,7 +364,7 @@ namespace office{
 
         void closeLeft(){
             u64 p = doorProgress(leftDoorAnimStart);
-            leftDoorFrame = (int)(p * (u64)doorFrameStep());
+            leftDoorFrame = doorFrameAt(p);
             if (p >= (u64)doorSteps()){
                 closingLeft = false;
                 leftClosed = true;
@@ -368,7 +373,7 @@ namespace office{
         }
         void openLeft(){
             u64 p = doorProgress(leftDoorAnimStart);
-            leftDoorFrame = doorLastFrame() - (int)(p * (u64)doorFrameStep());
+            leftDoorFrame = doorFrameAt((u64)doorSteps() - p);
             if (leftDoorFrame < 0) leftDoorFrame = 0;
             if (p >= (u64)doorSteps()){
                 openingLeft = false;
@@ -379,7 +384,7 @@ namespace office{
 
         void closeRight(){
             u64 p = doorProgress(rightDoorAnimStart);
-            rightDoorFrame = (int)(p * (u64)doorFrameStep());
+            rightDoorFrame = doorFrameAt(p);
             if (p >= (u64)doorSteps()){
                 closingRight = false;
                 rightClosed = true;
@@ -392,7 +397,7 @@ namespace office{
         }
         void openRight(){
             u64 p = doorProgress(rightDoorAnimStart);
-            rightDoorFrame = doorLastFrame() - (int)(p * (u64)doorFrameStep());
+            rightDoorFrame = doorFrameAt((u64)doorSteps() - p);
             if (rightDoorFrame < 0) rightDoorFrame = 0;
             if (p >= (u64)doorSteps()){
                 openingRight = false;
@@ -585,8 +590,8 @@ namespace office{
 	namespace easterEgg {
 		bool inHonkZone = false;
 
-		const float HONK_ZONE_START = -1.0f;
-		const float HONK_ZONE_END   = -51.0f;
+		const float HONK_ZONE_START = -21.0f;
+		const float HONK_ZONE_END   = -81.0f;
 
 		void update(){
 			inHonkZone =
