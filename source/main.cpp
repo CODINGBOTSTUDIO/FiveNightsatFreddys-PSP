@@ -230,7 +230,6 @@ namespace sprite { namespace UI { namespace office { void reserveCamPaths(); }}}
 void initGame(){
     save::file();
 
-    // Wszystko, co zyje do konca programu, ladujemy najpierw.
     imageInit(mixerIsLowMem() ? 1 : 0);
     sprite::UI::office::reserveCamPaths();
     image::global::n_static::loadStatic();
@@ -575,10 +574,57 @@ static void knockTick() {
 static bool pauseActive = false;
 static int pauseDebounce = 0;
 
+static void renderPauseMenu(SceCtrlData ctrlData){
+	Image *pz = sprite::UI::office::pause;
+	Image *pc = sprite::UI::office::pauseContinue;
+	Image *pm = sprite::UI::office::pauseMenu;
+
+	if (pz) drawSpriteAlpha(0, 0, 128, 34, pz, (480 - 128) / 2, 90, 0);
+	if (pc) drawSpriteAlphaScaled(0, 0, 253, 34, pc, 190, 140, 0, 0.4f);
+	if (pm) drawSpriteAlphaScaled(0, 0, 147, 34, pm, 210, 165, 0, 0.4f);
+
+	if (pauseDebounce == 0){
+		if (ctrlData.Buttons & PSP_CTRL_CROSS){
+			pauseActive = false;
+			sndSetMuted(false);
+			pauseDebounce = 10;
+		}
+		else if (ctrlData.Buttons & PSP_CTRL_SQUARE){
+			pauseActive = false;
+			sndSetMuted(false);
+			pauseDebounce = 10;
+
+			office::blackout::cancel();
+			office::unloadOfficeResources();
+			save::readData();
+			menu::loadMenuResources(false);
+			state::isOffice = false;
+			state::isMenu = true;
+		}
+	}
+}
+
 void handleOfficeState(SceCtrlData ctrlData) {
 	if (office::clickCooldown > 0) office::clickCooldown -= 1;
 
 	if (office::blackout::active) {
+		if (pauseDebounce > 0) pauseDebounce -= 1;
+
+		if (ctrlData.Buttons & PSP_CTRL_START){
+			if (pauseDebounce == 0){
+				pauseActive = !pauseActive;
+				sndSetMuted(pauseActive);
+				pauseDebounce = 10;
+			}
+		}
+
+		if (pauseActive){
+			office::blackout::render();
+			renderPauseMenu(ctrlData);
+			reseted = false;
+			return;
+		}
+
 		if (!camera::isUsing) {
 			switch (ctrlData.Buttons) {
 				case PSP_CTRL_LEFT:  office::dir = office::Direction::Right; break;
@@ -636,33 +682,7 @@ void handleOfficeState(SceCtrlData ctrlData) {
 			drawSpriteAlphaScaled(0, 0, 147, 31, sprite::UI::office::muteCall, 20, 15, 0, 0.5f);
 		}
 
-		Image *pz = sprite::UI::office::pause;
-		Image *pc = sprite::UI::office::pauseContinue;
-		Image *pm = sprite::UI::office::pauseMenu;
-
-
-		if (pz) drawSpriteAlpha(0, 0, 128, 34, pz, (480 - 128) / 2, 90, 0);
-		if (pc) drawSpriteAlphaScaled(0, 0, 253, 34, pc, 190, 140, 0, 0.4f);
-		if (pm) drawSpriteAlphaScaled(0, 0, 147, 34, pm, 210, 165, 0, 0.4f);
-
-		if (pauseDebounce == 0){
-			if (ctrlData.Buttons & PSP_CTRL_CROSS){
-				pauseActive = false;
-				sndSetMuted(false);
-				pauseDebounce = 10;
-			}
-			else if (ctrlData.Buttons & PSP_CTRL_SQUARE){
-				pauseActive = false;
-				sndSetMuted(false);
-				pauseDebounce = 10;
-
-				office::unloadOfficeResources();
-				save::readData();
-				menu::loadMenuResources(false);
-				state::isOffice = false;
-				state::isMenu = true;
-			}
-		}
+		renderPauseMenu(ctrlData);
 
 		reseted = false;
 		return;
