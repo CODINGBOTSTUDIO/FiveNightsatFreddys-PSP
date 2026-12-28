@@ -34,7 +34,7 @@ namespace office{
     extern bool openingRight;
 
     namespace plush{
-        extern float posX[4]; // 0=freddy 1=bonnie 2=chica 3=foxy
+        extern float posX[4];
         extern float posY[4];
     }
 

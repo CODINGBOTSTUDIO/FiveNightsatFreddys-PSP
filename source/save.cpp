@@ -62,8 +62,8 @@ namespace save {
             return sceIoRename(SAVE_TMP, SAVE_PATH) >= 0;
         }
 
-        bool readFile() {
-            FILE* f = fopen(SAVE_PATH, "rb");
+        bool readFile(const char* path, int minFields) {
+            FILE* f = fopen(path, "rb");
             if (!f) return false;
 
             SaveData d = { 1, 0, 0, 0 };
@@ -84,15 +84,23 @@ namespace save {
             }
             fclose(f);
 
-            if (found == 0) return false;
+            if (found < minFields) return false;
             sanitize(d);
             cur = d;
+            return true;
+        }
+
+        bool recoverFromTmp() {
+            if (!readFile(SAVE_TMP, 4)) return false;
+            sceIoRemove(SAVE_PATH);
+            if (sceIoRename(SAVE_TMP, SAVE_PATH) < 0)
+                printf("UWAGA: nie mozna przywrocic %s\n", SAVE_PATH);
             return true;
         }
     }
 
     void file() {
-        if (!readFile()) {
+        if (!readFile(SAVE_PATH, 1) && !recoverFromTmp()) {
             setDefaults();
             if (!writeFile()) {
                 printf("UWAGA: nie mozna zapisac %s\n", SAVE_PATH);
