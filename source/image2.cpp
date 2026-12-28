@@ -1230,7 +1230,9 @@ namespace sprite{
 					camButtonsSelected[i] = nullptr;
 				}
 
+				camLockTake();
 				unloadFoxyRun();
+				camLockGive();
             }
         }
 

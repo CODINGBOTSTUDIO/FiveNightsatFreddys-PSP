@@ -45,6 +45,8 @@ u64 g_frameTick = 0;
 
 static size_t guMemoryUsed = 0;
 static const size_t GU_MEMORY_LIMIT = 32 * 1024;
+static bool guFrameOpen = false;
+static bool guHasDraws = false;
 
 // ---- debug ----
 static bool guDebugOn = false;
@@ -110,10 +112,24 @@ extern "C" void* guGetMemoryChecked(size_t size)
 
     void* ptr = sceGuGetMemory((int)size);
 
-    if (ptr)
+    if (ptr) {
         guMemoryUsed += cost;
+        guHasDraws = true;
+    }
 
     return ptr;
+}
+
+extern "C" void guFinishPendingDraws(void)
+{
+    if (!guFrameOpen || !guHasDraws) return;
+
+    sceGuFinish();
+    sceGuSync(0, 0);
+
+    guMemoryUsed = 0;
+    guHasDraws = false;
+    sceGuStart(GU_DIRECT, DisplayList);
 }
 
 int exit_callback(int, int, void*) {
@@ -1092,6 +1108,8 @@ auto main() -> int {
         guMemoryUsed = 0;
 		sprite::UI::office::flushRetiredImages();
 		sceGuStart(GU_DIRECT, DisplayList);
+		guFrameOpen = true;
+		guHasDraws = false;
 
         sceGuClearColor(0x000000);
         sceGuClear(GU_COLOR_BUFFER_BIT);
@@ -1118,6 +1136,7 @@ auto main() -> int {
             drawDebugText(6, 54, buf);
         }
 
+		guFrameOpen = false;
 		sceGuFinish();
 		sceGuSync(0, 0);
 

@@ -51,8 +51,13 @@ namespace animatronic{
     int ThreadIdR;
     int PspThreadStatus = 1;
 
+    void waitForReload(){
+        while (!reloaded) sceKernelDelayThread(10000);
+    }
 
     void reset(){
+        waitForReload();
+
         freddy::levelOnes = 0;
         freddy::levelTenths = 0;
         freddy::totalLevel = 0;
@@ -394,9 +399,7 @@ namespace animatronic{
         if (!pendingOfficeUnload) return;
         pendingOfficeUnload = false;
 
-        while (!reloaded) {
-			sceKernelDelayThread(10000);
-		}
+        waitForReload();
     }
 
     void initJumpscare(){

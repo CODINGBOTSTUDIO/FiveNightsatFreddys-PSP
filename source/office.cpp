@@ -76,6 +76,8 @@ namespace office{
     }
 
     void unloadOfficeResources(){
+        animatronic::waitForReload();
+
         officeImage::unloadOffice1Sprites();
         officeImage::unloadOffice2Sprites();
         officeImage::unloadFanSprites();

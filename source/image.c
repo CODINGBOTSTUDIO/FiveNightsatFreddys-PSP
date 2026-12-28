@@ -668,6 +668,8 @@ void freeImage(Image *image)
 {
     if (!image) return;
 
+    if (sceKernelGetThreadId() == vramOwner) guFinishPendingDraws();
+
     if (image->palette) {
         free(image->palette);
         image->palette = NULL;

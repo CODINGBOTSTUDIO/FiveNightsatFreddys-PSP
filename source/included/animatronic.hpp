@@ -34,6 +34,7 @@ namespace animatronic {
 	void updateDeltaTime();
     int reloadCams(SceSize args, void* argp);
     void setReload();
+    void waitForReload();
     void runAiLoop();
     void runPoweroutFreddy();
     void unloadMain();

@@ -108,7 +108,7 @@ namespace power{
         }
 
         void initPowerOut(){
-			while (!animatronic::reloaded) sceKernelDelayThread(10000);
+			animatronic::waitForReload();
 
             sprite::UI::office::unloadCamFlip();
 			sprite::UI::office::unloadCams();

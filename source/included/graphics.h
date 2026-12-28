@@ -7,6 +7,7 @@ extern "C" {
 #endif
 
 void* guGetMemoryChecked(size_t size);
+void guFinishPendingDraws(void);
 
 #ifdef __cplusplus
 }
