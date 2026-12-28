@@ -77,7 +77,7 @@ Close/Open Doors == Circle;
 Light == Cross;
 Open/Close Camera == Triangle;
 Mute Call == Square;
-Pause Game == Select;
+Pause Game == Start;
 Debug Mode == L + R;
 
 ## Building
