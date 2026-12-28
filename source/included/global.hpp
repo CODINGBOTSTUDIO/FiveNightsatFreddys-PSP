@@ -13,10 +13,6 @@
 
 #include <pspmoduleinfo.h>
 
-#include <fstream>
-#include <iostream>
-#include <ostream>
-#include <sstream>
 #include <string>
 #include <unordered_map>
 #include <functional>
@@ -34,7 +30,5 @@ extern u64 g_frameTick;
 
 template <typename T>
 std::string toString(const T& value) {
-    std::ostringstream oss;
-    oss << value;
-    return oss.str();
+    return std::to_string(value);
 }

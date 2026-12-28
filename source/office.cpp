@@ -130,6 +130,8 @@ namespace office{
 
 		easterEgg::reset();
 		hallucination::reset();
+		blackout::cancel();
+		blackout::reset();
 		sfx::office::stopRobotVoice();
     }
 

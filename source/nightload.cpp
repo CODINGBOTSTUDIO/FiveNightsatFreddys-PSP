@@ -28,7 +28,7 @@ namespace nightload{
             if (sprite::nightinfo::clock != nullptr) {
                 drawSpriteAlphaScaled(0, 0, 40, 40, sprite::nightinfo::clock, 440, 230, 0, 0.5f);
             } else {
-                std::cerr << "Error: sprite::nightinfo::clock is null." << std::endl;
+                printf("Error: sprite::nightinfo::clock is null.\n");
             }
         }
     }

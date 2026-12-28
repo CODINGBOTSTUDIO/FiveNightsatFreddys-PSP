@@ -782,8 +782,10 @@ void handleOfficeState(SceCtrlData ctrlData) {
 	}
 
     power::render::renderPowerLeft();
-    power::update::drainConstant();
-    power::update::checkDrain();
+    if (state::isOffice) {
+        power::update::drainConstant();
+        power::update::checkDrain();
+    }
 
 	call::updateMuteButtonTimer();
 
@@ -791,7 +793,16 @@ void handleOfficeState(SceCtrlData ctrlData) {
     office::hallucination::render();
 
     timegame::render::renderTime();
-    timegame::update::updateTime();
+
+	if (call::muteButtonVisible) {
+        drawSpriteAlphaScaled(0, 0, 147, 31, sprite::UI::office::muteCall, 20, 15, 0, 0.5f);
+    }
+
+    if (state::isOffice) timegame::update::updateTime();
+    if (!state::isOffice) {
+        reseted = false;
+        return;
+    }
 
     if (office::closingLeft) {
         office::doors::closeLeft();
@@ -809,6 +820,10 @@ void handleOfficeState(SceCtrlData ctrlData) {
         camera::animation::openCams();
     } else if (camera::closing) {
         camera::animation::closeCams();
+        if (!state::isOffice) {
+            reseted = false;
+            return;
+        }
     }
 
 	if (camera::isUsing) {
@@ -817,10 +832,6 @@ void handleOfficeState(SceCtrlData ctrlData) {
 		camera::recording::update();
 	}
 	camera::interference::update();
-
-	if (call::muteButtonVisible) {
-        drawSpriteAlphaScaled(0, 0, 147, 31, sprite::UI::office::muteCall, 20, 15, 0, 0.5f);
-    }
 
     if (!camera::isUsing) {
         switch (ctrlData.Buttons) {
