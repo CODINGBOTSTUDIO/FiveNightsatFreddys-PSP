@@ -61,6 +61,20 @@ namespace power{
 	}
 
     namespace update{
+        static bool attackOnPowerOut(){
+			if (!animatronic::bonnie::inOffice && !animatronic::chika::inOffice) return false;
+			if (!camera::isUsing && !camera::opening) return false;
+
+			camera::isUsing = camera::opening = camera::closing = false;
+			animatronic::usingCams = false;
+			if (!call::stopped) call::unloadPhoneCalls();
+			ambience::office::powerDown();
+			sfx::office::playPowerout();
+
+			animatronic::checkDoorAttacksOnCamClose();
+			return true;
+		}
+
         void checkDrain(){
             lightUsage = (office::leftOn ? 1 : 0) + (office::rightOn ? 1 : 0);
 			doorUsage  = (office::leftClosed ? 1 : 0) + (office::rightClosed ? 1 : 0);
@@ -74,7 +88,7 @@ namespace power{
 			}
 
 			if (total <= 0.0f && !office::blackout::active){
-				initPowerOut();
+				if (!attackOnPowerOut()) initPowerOut();
 				total = 0;
 			}
 		}

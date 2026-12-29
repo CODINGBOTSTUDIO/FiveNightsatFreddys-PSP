@@ -69,7 +69,13 @@ namespace timegame{
 			call::unloadPhoneCalls();
 			sfx::office::unloadSfx();
 
+            if (state::isJumpscare){
+                sprite::n_jumpscare::unloadJumpscare();
+                sfx::jumpscare::unloadJumpscareSound();
+            }
+
             state::isOffice = false;
+            state::isJumpscare = false;
 
             sixam::saveIt::saveTheData();
 

@@ -63,7 +63,6 @@ namespace animatronic {
 		void attemptOfficeEntry();
 		void checkOfficeAttack();
 		void triggerJumpscare();
-		void blockAttack();
 		void moveForward();
 		void reloadPosition();
 	}

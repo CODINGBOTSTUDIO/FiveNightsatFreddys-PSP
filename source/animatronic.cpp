@@ -364,8 +364,9 @@ namespace animatronic{
 		if (!movementDeferred) moveWho = 0;
 		if (jumpscaring) return;
 
-		if (save::whichNight > 1) foxy::wait();
+		foxy::wait();
 		if (jumpscaring) return;
+		office::lights::updateAttackers();
 
 		foxy::updateSong();
 		forcedDownTick();
@@ -524,13 +525,15 @@ namespace animatronic{
 					break;
 
 				case 5:
-					if (!usingCams || camera::whichCamera == 7 || camera::whichCamera == 6) return;
+					if (!usingCams || camera::whichCamera == 7) return;
 
 					if (!rightClosed && !office::closingRight) {
 						pending = false;
 						inOffice = true;
 						officeAttackTimer = 1.0f;
 						lastOfficeCheckTick = 0;
+						position = 6;
+						reloadPosition();
 						sfx::office::playFreddyMove(80, 100);
 					} else if (rightClosed && !office::openingRight && camera::whichCamera != 6) {
 						pending = false;
@@ -563,14 +566,6 @@ namespace animatronic{
 			sprite::n_jumpscare::whichJumpscare = 5;
 			sprite::n_jumpscare::loadJumpscare();
 			unloadMain();
-		}
-
-		void blockAttack() {
-			inOffice = false;
-			counting = pending = false;
-			counter = 0.0f;
-			position = 4;
-			reloadPosition();
 		}
 
 		void moveForward() { advance(); }

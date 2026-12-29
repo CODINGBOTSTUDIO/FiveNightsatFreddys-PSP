@@ -1005,10 +1005,20 @@ void handleSixAmState(){
 
 void handleJumpscareState(){
     animatronic::finishPendingUnload();
-	jumpscare::render::renderJumpscare();
 
 	const int wj = (int)sprite::n_jumpscare::whichJumpscare;
 	const bool showOfficeUi = (wj != 1 && wj != 6);
+
+	if (showOfficeUi){
+		timegame::update::updateTime();
+		if (!state::isJumpscare){
+			reseted = false;
+			return;
+		}
+	}
+
+	jumpscare::render::renderJumpscare();
+
 	if (showOfficeUi){
 		camera::render::renderCamFlip();
 		if (camera::isUsing && sprite::UI::office::loaded && (!mixerIsLowMem() || (animatronic::foxy::position != 3 && animatronic::foxy::position != 4))){

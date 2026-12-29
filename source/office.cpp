@@ -135,6 +135,7 @@ namespace office{
 		blackout::cancel();
 		blackout::reset();
 		sfx::office::stopRobotVoice();
+		lights::resetAttackers();
     }
 
     namespace render{
@@ -275,6 +276,35 @@ namespace office{
 			}
 		}
 
+		static bool bonnieAtWindow = false;
+		static bool chicaAtWindow  = false;
+		static bool foxyAttacking  = false;
+
+		void resetAttackers() {
+			bonnieAtWindow = chicaAtWindow = foxyAttacking = false;
+		}
+
+		void updateAttackers() {
+			const bool bonnieIn = animatronic::bonnie::inOffice;
+			const bool chicaIn  = animatronic::chika::inOffice;
+			const bool bonnieNow = (int)animatronic::bonnie::position == 6 && !bonnieIn;
+			const bool chicaNow  = (int)animatronic::chika::position  == 6 && !chicaIn;
+			const bool foxyNow   = animatronic::foxy::atDoor;
+
+			bool off = foxyNow != foxyAttacking;
+			if (bonnieNow != bonnieAtWindow && (!bonnieNow || !chicaIn))  off = true;
+			if (chicaNow  != chicaAtWindow  && (!chicaNow  || !bonnieIn)) off = true;
+
+			bonnieAtWindow = bonnieNow;
+			chicaAtWindow  = chicaNow;
+			foxyAttacking  = foxyNow;
+
+			if (off && (leftOn || rightOn)) {
+				leftOn = rightOn = false;
+				sfx::office::playLightOff();
+			}
+		}
+
 		void lights() {
 			if (animatronic::bonnie::position != 6) bonnieScared = false;
 			if (animatronic::chika::position  != 6) chicaScared  = false;
@@ -393,10 +423,6 @@ namespace office{
                 closingRight = false;
                 rightClosed = true;
                 animatronic::rightClosed = true;
-
-				if (animatronic::freddy::inOffice) {
-					animatronic::freddy::blockAttack();
-				}
             }
         }
         void openRight(){

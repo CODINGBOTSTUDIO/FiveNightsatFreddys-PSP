@@ -64,6 +64,8 @@ namespace office{
 
     namespace lights{
         void lights();
+        void updateAttackers();
+        void resetAttackers();
         void click();
     }
 
