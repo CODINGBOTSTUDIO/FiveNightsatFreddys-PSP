@@ -281,6 +281,7 @@ namespace sfx{
 		struct SfxDef { Snd** snd; const char* path; bool stream; bool loop; };
 
 		static bool whisperOwns = false;
+		static bool breathPlayed[3] = {false, false, false};
 
         void loadSfx() {
 			static const SfxDef defs[] = {
@@ -301,7 +302,7 @@ namespace sfx{
 				{&kitchenHit[1], "romfs/sfx/office/kitchen2.wav",  false, false},
 				{&kitchenHit[2], "romfs/sfx/office/kitchen3.wav",  false, false},
 				{&kitchenHit[3], "romfs/sfx/office/kitchen4.wav",  false, false},
-				{&kitchenMusic,"romfs/music/ending/music.wav",     true,  true},
+				{&kitchenMusic,"romfs/music/ending/music.wav",     true,  false},
 				{&run,         "romfs/sfx/office/run.wav",         false, false},
 				{&knock,       "romfs/sfx/office/knock.wav",       false, false},
 				{&knock2,      "romfs/sfx/office/knock2.wav",      false, false},
@@ -345,6 +346,7 @@ namespace sfx{
 			for (Snd** p : all) freeSound(*p);
 
 			whisperOwns = false;
+			for (bool& played : breathPlayed) played = false;
 		}
 		void unloadPoweroutSfx(){
 			Snd** all[] = {&buzz,&scare,&switchCam,&laugh[0],&laugh[1],&laugh[2],&laugh[3],&freddySteps,&garble[0],&garble[1],&garble[2],&kitchenHit[0],&kitchenHit[1],&kitchenHit[2],&kitchenHit[3],&kitchenMusic,&run,&knock,&knock2,&circusOrgan,&pirateSong,&error,&honk,&robotVoice,&whisper2,&breath[0],&breath[1],&breath[2],&camera[0],&camera[1]};
@@ -448,7 +450,6 @@ namespace sfx{
 		}
 		void playKitchenMusic(){
 			if (!kitchenMusic) return;
-			sndSetLoop(kitchenMusic, 1);
 			playOn(kitchenMusic, CH_MUSICBOX);
 		}
 		void setKitchenMusicVolume(int percent){
@@ -567,12 +568,9 @@ namespace sfx{
 				}
 				return;
 			}
-			static int last = -1;
-			int i = rand() % 3;
-			if (i == last) i = (i + 1 + rand() % 2) % 3;
-			last = i;
-
-			if (!breath[i]) return;
+			const int i = rand() % 3;
+			if (!breath[i] || breathPlayed[i]) return;
+			breathPlayed[i] = true;
 			setVolumePercent(breath[i], 50);
 			playOn(breath[i], CH_BREATH);
 		}

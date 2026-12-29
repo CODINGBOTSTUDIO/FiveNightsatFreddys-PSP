@@ -318,11 +318,10 @@ namespace animatronic{
 
 		u64 now;
 		now = g_frameTick;
-		if (kitchenMusicLastPlay == 0) kitchenMusicLastPlay = now;
 
 		sfx::office::setKitchenMusicVolume((usingCams && camera::whichCamera == 9) ? 50 : 5);
 
-		if (!sfx::office::isKitchenMusicPlaying() || now - kitchenMusicLastPlay >= 300000000ULL) {
+		if (kitchenMusicLastPlay == 0 || now - kitchenMusicLastPlay >= 300000000ULL) {
 			kitchenMusicLastPlay = now;
 			sfx::office::playKitchenMusic();
 		}
