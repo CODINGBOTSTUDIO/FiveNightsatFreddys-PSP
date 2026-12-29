@@ -65,6 +65,8 @@ namespace camera{
         void update();
         bool feedHidden();
         void renderFeed();
+        bool bonnieOnCamera();
+        bool chicaOnCamera();
     }
 
     namespace animation{

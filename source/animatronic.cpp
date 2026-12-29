@@ -25,6 +25,8 @@ namespace animatronic{
     static int chicaDirection = 1;
     static int moveWho = 0;
     static bool movementDeferred = false;
+    static bool bonnieWasOnCamera = false;
+    static bool chicaWasOnCamera = false;
 
     float waitBeforeForceReset = 450;
 
@@ -93,6 +95,7 @@ namespace animatronic{
         chicaDirection = 1;
         moveWho = 0;
         movementDeferred = false;
+        bonnieWasOnCamera = chicaWasOnCamera = false;
 
 		freddy::resetState();
 		foxy::resetState();
@@ -325,18 +328,23 @@ namespace animatronic{
 		}
 	}
 
-	static void freddyWhisperTick() {
-		const bool gotIn = ((int)freddy::position == 5) && !freddy::inOffice && !office::blackout::active;
-		if (gotIn) sfx::office::playWhisper2();
-		else       sfx::office::stopWhisper2();
-	}
-
 	static void audioVolumeTick() {
 		if (sfx::office::isPirateSongPlaying())
 			sfx::office::setPirateVolume((usingCams && camera::whichCamera == 2) ? 15 : 5);
 
 		kitchenClatterTick();
 		freddyKitchenMusicTick();
+	}
+
+	static void watchedStepsTick() {
+		const bool bonnieNow = camera::interference::bonnieOnCamera();
+		const bool chicaNow  = camera::interference::chicaOnCamera();
+
+		if ((bonnieNow && !bonnieWasOnCamera) || (chicaNow && !chicaWasOnCamera))
+			sfx::office::muteSteps();
+
+		bonnieWasOnCamera = bonnieNow;
+		chicaWasOnCamera  = chicaNow;
 	}
 
     void runAiLoop(){
@@ -362,6 +370,7 @@ namespace animatronic{
 		if (moveWho == 1) bonnie::processMovementDecision();
 		else if (moveWho == 2) chika::processMovementDecision();
 		if (!movementDeferred) moveWho = 0;
+		watchedStepsTick();
 		if (jumpscaring) return;
 
 		foxy::wait();
@@ -374,7 +383,6 @@ namespace animatronic{
 		goldenFreddy::update();
 		if (jumpscaring) return;
 		whisperTick();
-		freddyWhisperTick();
 		audioVolumeTick();
 
 		if (!usingCams) sprite::UI::office::rerollPic();
@@ -535,6 +543,7 @@ namespace animatronic{
 						position = 6;
 						reloadPosition();
 						sfx::office::playFreddyMove(80, 100);
+						sfx::office::playWhisper2();
 					} else if (rightClosed && !office::openingRight && camera::whichCamera != 6) {
 						pending = false;
 						position = 4;

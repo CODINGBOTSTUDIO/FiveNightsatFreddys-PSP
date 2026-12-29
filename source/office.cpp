@@ -313,14 +313,14 @@ namespace office{
 
 			if (leftOn){
 				wichOfficeFrame = flickerOff ? 0 : ((animatronic::bonnie::position == 6) ? 3 : 2);
-				if (animatronic::bonnie::position == 6 && !leftClosed && !flickerOff && !bonnieScared) {
+				if (animatronic::bonnie::position == 6 && !flickerOff && !bonnieScared) {
 					sfx::office::playScare();
 					bonnieScared = true;
 				}
 			}
 			else if (rightOn){
 				wichOfficeFrame = flickerOff ? 0 : ((animatronic::chika::position == 6) ? 4 : 1);
-				if (animatronic::chika::position == 6 && !rightClosed && !flickerOff && !chicaScared) {
+				if (animatronic::chika::position == 6 && !flickerOff && !chicaScared) {
 					sfx::office::playScare();
 					chicaScared = true;
 				}

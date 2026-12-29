@@ -477,6 +477,9 @@ namespace camera{
 			}
 		}
 
+		bool bonnieOnCamera(){ return bonnieOnCamPos((int)animatronic::bonnie::position); }
+		bool chicaOnCamera(){ return chicaOnCamPos((int)animatronic::chika::position); }
+
 		void update(){
 			u64 now;
 			now = g_frameTick;

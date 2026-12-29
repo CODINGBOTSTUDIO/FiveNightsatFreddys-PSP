@@ -311,7 +311,7 @@ namespace sfx{
 				{&error,       "romfs/sfx/office/error.wav",       false, false},
 				{&honk,        "romfs/sfx/office/honk.wav",        false, false},
 				{&robotVoice,  "romfs/sfx/office/robotVoice.wav",  false, false},
-				{&whisper2,    "romfs/sfx/office/whispering2.wav", false, true},
+				{&whisper2,    "romfs/sfx/office/whispering2.wav", false, false},
 				{&breath[0],   "romfs/sfx/office/breath1.wav",     false, false},
 				{&breath[1],   "romfs/sfx/office/breath2.wav",     false, false},
 				{&breath[2],   "romfs/sfx/office/breath3.wav",     false, false},
@@ -418,6 +418,9 @@ namespace sfx{
 			if (!walk) return;
 			setVolumePercent(walk, percent);
 			playOn(walk, CH_STEPS);
+		}
+		void muteSteps(){
+			if (walk) setVolumePercent(walk, 0);
 		}
 		void stopWalk(){
 			if (!walk) return;
@@ -550,8 +553,7 @@ namespace sfx{
 			whisperOwns = false;
 		}
 		void playWhisper2(){
-			if (!whisper2 || sndPlaying(whisper2)) return;
-			sndSetLoop(whisper2, 1);
+			if (!whisper2) return;
 			playOn(whisper2, CH_WHISPER);
 		}
 		void stopWhisper2(){
