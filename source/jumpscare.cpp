@@ -3,13 +3,31 @@
 
 namespace jumpscare{
     int whichFrame = 0;
-    float timePerFrame = 1.3f;
+    int ticks = 0;
     int creepyFrames = 0;
+    static Image* shown = nullptr;
+
+    struct Anim{
+        int speed;
+        int length;
+        int scream;
+        int count;
+        signed char images[31];
+    };
+
+    static const Anim anims[5] = {
+        { 60, 35,  0, 21, {0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,9,10} },
+        { 75, 39,  8, 11, {0,1,2,3,4,5,6,7,8,9,10} },
+        { 99, 39,  9, 16, {8,9,9,7,2,2,3,1,0,6,5,7,4,8,8,8} },
+        { 50, 50,  0, 25, {0,0,1,1,2,3,4,5,6,7,8,9,10,9,8,9,8,8,8,8,8,8,8,8,8} },
+        { 50, 62, 14, 31, {0,0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13} }
+    };
 
     void reset(){
         whichFrame = 0;
-        timePerFrame = 1.3f;
+        ticks = 0;
         creepyFrames = 0;
+        shown = nullptr;
     }
 
     static bool isFreddy2(){
@@ -20,28 +38,21 @@ namespace jumpscare{
         return (int)sprite::n_jumpscare::whichJumpscare == 6;
     }
 
-    static float framesPerImage(){
-        switch ((int)sprite::n_jumpscare::whichJumpscare){
-            case 2: return 100.0f / 75.0f;
-            case 3: return 100.0f / 99.0f;
-            case 4: return 100.0f / 50.0f;
-            case 5: return 100.0f / 50.0f;
-            default: return 1.3f;
-        }
-    }
-
-    static int lastFrame(){
-        if (isSingle()) return 0;
-        return isFreddy2() ? 13 : 10;
+    static const Anim& currentAnim(){
+        const int w = (int)sprite::n_jumpscare::whichJumpscare;
+        return anims[(w >= 1 && w <= 5) ? w - 1 : 0];
     }
 
     static Image* currentFrameImage(){
-        if (isFreddy2()){
-            if (whichFrame < 0 || whichFrame > 13) return nullptr;
-            return sprite::n_jumpscare::jumpscareAnim2[whichFrame];
-        }
-        if (whichFrame < 0 || whichFrame > 10) return nullptr;
-        return sprite::n_jumpscare::jumpscareAnim[whichFrame];
+        if (isSingle()) return sprite::n_jumpscare::jumpscareAnim[0];
+
+        const Anim& a = currentAnim();
+        whichFrame = a.images[(ticks * a.speed / 100) % a.count];
+
+        Image* img = isFreddy2() ? sprite::n_jumpscare::jumpscareAnim2[whichFrame]
+                                 : sprite::n_jumpscare::jumpscareAnim[whichFrame];
+        if (img) shown = img;
+        return shown;
     }
 
     namespace render{
@@ -62,31 +73,20 @@ namespace jumpscare{
                 if (creepyFrames >= 300){
                     sfx::jumpscare::unloadJumpscare2Sound();
                     initDeathScreen();
-                    whichFrame = 0;
                 }
                 return;
             }
 
-            if (timePerFrame <= 0){
-                if (whichFrame == 1){
-                    sfx::jumpscare::playJumpscareSound();
-                }
-                if (whichFrame < lastFrame()){
-                    whichFrame += 1;
-                }
-                else{
-                    initDeathScreen();
-                    whichFrame = 0;
-                }
-                timePerFrame = framesPerImage();
-            }
-            else{
-                timePerFrame -= 1;
-            }
+            const Anim& a = currentAnim();
+            if (ticks == a.scream) sfx::jumpscare::playJumpscareSound();
+
+            ticks += 1;
+            if (ticks >= a.length) initDeathScreen();
         }
 
         void initDeathScreen(){
             state::isJumpscare = false;
+            reset();
             sprite::n_jumpscare::unloadJumpscare();
             office::unloadOfficeResources();
             sfx::jumpscare::unloadJumpscareSound();

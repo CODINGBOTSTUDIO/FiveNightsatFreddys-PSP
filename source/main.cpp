@@ -1020,6 +1020,7 @@ void handleJumpscareState(){
 	jumpscare::render::renderJumpscare();
 
 	if (showOfficeUi){
+		if (camera::closing) camera::animation::closeCams();
 		camera::render::renderCamFlip();
 		if (camera::isUsing && sprite::UI::office::loaded && (!mixerIsLowMem() || (animatronic::foxy::position != 3 && animatronic::foxy::position != 4))){
 			camera::render::renderCamera();

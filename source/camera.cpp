@@ -534,6 +534,8 @@ namespace camera{
             }
 
 			ambience::office::setFanVolume(isUsing ? 25 : 10);
+
+			if (closing) animatronic::checkDoorAttacksOnCamClose();
         }
 
         void openCams(){

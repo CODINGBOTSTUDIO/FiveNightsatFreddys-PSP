@@ -397,6 +397,7 @@ namespace animatronic{
     void unloadMain(){
         state::isOffice = false;
         pendingOfficeUnload = true;
+        camera::opening = false;
 
         sfx::office::stopWhisper2();
         sfx::jumpscare::loadJumpscareSound();
@@ -562,7 +563,7 @@ namespace animatronic{
 			if (now - lastOfficeCheckTick >= 1000000ULL) {
 				lastOfficeCheckTick = now;
 
-				if (!usingCams && !office::blackout::active && !foxy::atDoor && rand() % 4 == 1) {
+				if ((!usingCams || camera::closing) && !office::blackout::active && !foxy::atDoor && rand() % 4 == 1) {
 					triggerJumpscare();
 				}
 			}
@@ -944,7 +945,7 @@ namespace animatronic{
 
 		static void resolveAttack() {
 			if (jumpscaring) return;
-			if (usingCams) { camera::animation::forceClose(); return; }
+			if (usingCams && !camera::closing) { camera::animation::forceClose(); return; }
 
 			if (!leftClosed && !office::closingLeft)      triggerJumpscare();
 			else if (leftClosed && !office::openingLeft)  blockAttack();

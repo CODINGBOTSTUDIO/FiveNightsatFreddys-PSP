@@ -369,6 +369,10 @@ namespace sfx{
 			sndPause(buzz, 1);
 		}
 
+		void setLightVolume(int percent){
+			if (buzz) setVolumePercent(buzz, percent);
+		}
+
         void playDoor(){
 			if (!door) return;
             playOn(door, CH_DOOR);

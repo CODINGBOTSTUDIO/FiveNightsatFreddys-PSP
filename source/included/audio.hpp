@@ -68,6 +68,7 @@ namespace sfx{
 
         void playLightOn();
         void playLightOff();
+        void setLightVolume(int percent);
 
         void playDoor();
 

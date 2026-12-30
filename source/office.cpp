@@ -310,6 +310,7 @@ namespace office{
 			if (animatronic::chika::position  != 6) chicaScared  = false;
 
 			const bool flickerOff = (rand() % 10 == 0);
+			if (leftOn || rightOn) sfx::office::setLightVolume(flickerOff ? 0 : 100);
 
 			if (leftOn){
 				wichOfficeFrame = flickerOff ? 0 : ((animatronic::bonnie::position == 6) ? 3 : 2);
