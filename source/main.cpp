@@ -585,6 +585,7 @@ static void knockTick() {
 
 static bool pauseActive = false;
 static int pauseDebounce = 0;
+static bool honkHeld = false;
 
 static void renderPauseMenu(SceCtrlData ctrlData){
 	Image *pz = sprite::UI::office::pause;
@@ -597,6 +598,7 @@ static void renderPauseMenu(SceCtrlData ctrlData){
 
 	if (pauseDebounce == 0){
 		if (ctrlData.Buttons & PSP_CTRL_CROSS){
+			honkHeld = true;
 			pauseActive = false;
 			sndSetMuted(false);
 			pauseDebounce = 10;
@@ -916,11 +918,11 @@ void handleOfficeState(SceCtrlData ctrlData) {
             break;
     }
 
-	if (!camera::isUsing && office::easterEgg::inHonkZone) {
-		if (ctrlData.Buttons & PSP_CTRL_CROSS) {
-			sfx::office::playHonk();
-		}
+	const bool crossDown = ctrlData.Buttons & PSP_CTRL_CROSS;
+	if (crossDown && !honkHeld && !camera::isUsing && office::easterEgg::inHonkZone) {
+		sfx::office::playHonk();
 	}
+	honkHeld = crossDown;
 
     reseted = false;
 }
@@ -1098,9 +1100,16 @@ auto main() -> int {
     initEngine();
     initGame();
 
+    u64 realTick = 0;
+    u64 lastRealTick = 0;
+    u64 pausedTicks = 0;
+
     while(true){
         sceCtrlReadBufferPositive(&ctrlData, 1);
-        sceRtcGetCurrentTick(&g_frameTick);
+        sceRtcGetCurrentTick(&realTick);
+        if (pauseActive) pausedTicks += realTick - lastRealTick;
+        lastRealTick = realTick;
+        g_frameTick = realTick - pausedTicks;
 
         guMemoryUsed = 0;
 		sprite::UI::office::flushRetiredImages();
