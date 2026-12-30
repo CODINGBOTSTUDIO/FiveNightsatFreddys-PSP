@@ -22,6 +22,8 @@
 #include "included/jumpscare.hpp"
 #include "included/image.h"
 #include "included/graphics.h"
+#include "included/perspective.hpp"
+#include "included/options.hpp"
 
 #include <cstdlib>
 #include <cstddef>
@@ -130,6 +132,7 @@ extern "C" void guFinishPendingDraws(void)
     guMemoryUsed = 0;
     guHasDraws = false;
     sceGuStart(GU_DIRECT, DisplayList);
+    perspective::rebind();
 }
 
 int exit_callback(int, int, void*) {
@@ -154,6 +157,7 @@ void setupCallbacks(){
 
 void* fbp0 = NULL;
 void* fbp1 = NULL;
+static void* drawTarget = NULL;
 
 
 void InitGU()
@@ -176,6 +180,7 @@ void InitGU()
     // Display configuration
     // -----------------------------------------
     sceGuDrawBuffer(GU_PSM_5650, fbp0, BUF_WIDTH);
+    drawTarget = fbp0;
     sceGuDispBuffer(SCR_WIDTH, SCR_HEIGHT, fbp1, BUF_WIDTH);
 
     sceGuOffset(2048 - (SCR_WIDTH / 2), 2048 - (SCR_HEIGHT / 2));
@@ -223,6 +228,16 @@ void InitGU()
     sceGuDisplay(GU_TRUE);
 }
 
+static void renderCurvedCamera(){
+	if (!camera::isUsing || camera::closing) return;
+
+	const bool curved = camera::whichCamera != 9 && !camera::interference::feedHidden();
+
+	if (curved) perspective::begin();
+	camera::render::renderCamera();
+	if (curved) perspective::end(drawTarget);
+}
+
 void initEngine(){
     setupCallbacks();
     pspDebugScreenInit();
@@ -245,6 +260,7 @@ namespace sprite { namespace UI { namespace office { void reserveCamPaths(); }}}
 
 void initGame(){
     save::file();
+    options::load();
 
     imageInit(mixerIsLowMem() ? 1 : 0);
     sprite::UI::office::reserveCamPaths();
@@ -325,10 +341,67 @@ static void updateSaveWipe(const SceCtrlData& ctrlData){
 }
 
 float cursorMoveTime = 5;
+static bool optionHeld = false;
+
+static void handleOptionsMenu(const SceCtrlData& ctrlData){
+    static const int optionW[options::COUNT] = {359, 122};
+    static const int optionY[options::COUNT] = {85, 145};
+    static const float optionScale[options::COUNT] = {0.5f, 0.41f};
+
+    for (int i = 0; i < options::COUNT; i++){
+        const int x = (SCR_WIDTH - (int)(optionW[i] * optionScale[i])) / 2;
+        drawSpriteAlphaScaled(0, 0, optionW[i], 34, image::menu::optionText[i], x, optionY[i], 0, optionScale[i]);
+
+        if (options::isOn(i)){
+            drawSpriteAlphaScaled(0, 0, 50, 34, image::menu::cheatOn, (SCR_WIDTH - 20) / 2, optionY[i] + 24, 0, 0.4f);
+        } else {
+            drawSpriteAlphaScaled(0, 0, 75, 34, image::menu::cheatOff, (SCR_WIDTH - 30) / 2, optionY[i] + 24, 0, 0.4f);
+        }
+
+        if (i == options::selected){
+            drawSpriteAlphaScaled(0, 0, 43, 26, image::menu::selectionCursor, x - 29, optionY[i] + 3, 0, 0.43f);
+        }
+    }
+
+    drawSpriteAlphaScaled(0, 0, 115, 34, sprite::UI::customnight::exit, 395, 242, 0, 0.5f);
+
+    const bool crossDown = ctrlData.Buttons & PSP_CTRL_CROSS;
+    const bool crossPressed = crossDown && !optionHeld;
+    optionHeld = crossDown;
+
+    if (crossPressed){
+        options::toggle(options::selected);
+        sfx::menu::playMenuMove();
+        return;
+    }
+
+    if (cursorMoveTime > 0){
+        cursorMoveTime -= 1;
+        return;
+    }
+
+    switch (ctrlData.Buttons){
+        case PSP_CTRL_UP:
+        case PSP_CTRL_DOWN:
+            options::selected = (options::selected + 1) % options::COUNT;
+            sfx::menu::playMenuMove();
+            cursorMoveTime = 7;
+            break;
+        case PSP_CTRL_CIRCLE:
+            perspective::unload();
+            menu::menuCursor::optionsMode = false;
+            menu::menuCursor::onOptions = true;
+            cursorMoveTime = 7;
+            break;
+    }
+}
 
 void handleMenuState(SceCtrlData ctrlData){
 	updateSaveWipe(ctrlData);
 
+    const bool curved = menu::menuCursor::optionsMode;
+
+    if (curved) perspective::begin();
     menu::render::renderBackground();
     menu::render::animateBackground();
 	menu::render::animateBackgroundAlpha();
@@ -337,6 +410,13 @@ void handleMenuState(SceCtrlData ctrlData){
     menu::n_static::animateStatic();
 	menu::n_static2::render();
 	menu::n_static2::animate();
+    if (curved) perspective::end(drawTarget);
+
+    if (menu::menuCursor::optionsMode){
+        handleOptionsMenu(ctrlData);
+        resetMain();
+        return;
+    }
 
     if (menu::menuCursor::unlocksMode){
         static int unlockRow = 0;
@@ -479,7 +559,10 @@ void handleMenuState(SceCtrlData ctrlData){
     if (cursorMoveTime <= 0){
         switch (ctrlData.Buttons){
             case PSP_CTRL_CROSS:
-                if (menu::menuCursor::onUnlocks){
+                if (menu::menuCursor::onOptions){
+                    menu::menuCursor::initOptions();
+                    optionHeld = true;
+                } else if (menu::menuCursor::onUnlocks){
                     menu::menuCursor::initUnlocks();
                 } else {
                     menu::menuCursor::select();
@@ -487,19 +570,28 @@ void handleMenuState(SceCtrlData ctrlData){
                 cursorMoveTime = 7;
                 break;
             case PSP_CTRL_RIGHT:
+                if (menu::menuCursor::onOptions) break;
                 menu::menuCursor::onUnlocks = true;
                 sfx::menu::playMenuMove();
                 cursorMoveTime = 7;
                 break;
             case PSP_CTRL_LEFT:
-                if (menu::menuCursor::onUnlocks){
+                if (menu::menuCursor::onUnlocks || menu::menuCursor::onOptions){
                     menu::menuCursor::onUnlocks = false;
+                    menu::menuCursor::onOptions = false;
                     sfx::menu::playMenuMove();
                     cursorMoveTime = 7;
                 }
                 break;
             case PSP_CTRL_UP: {
-				menu::menuCursor::onUnlocks = false;
+				if (menu::menuCursor::onOptions) break;
+				if (menu::menuCursor::onUnlocks){
+					menu::menuCursor::onUnlocks = false;
+					menu::menuCursor::onOptions = true;
+					sfx::menu::playMenuMove();
+					cursorMoveTime = 7;
+					break;
+				}
 				int oldPos = menu::menuCursor::cursorPos;
 				menu::menuCursor::cursorPos -= 1;
 				menu::menuCursor::moveCursor();
@@ -510,7 +602,14 @@ void handleMenuState(SceCtrlData ctrlData){
 				break;
 			}
 			case PSP_CTRL_DOWN: {
-				menu::menuCursor::onUnlocks = false;
+				if (menu::menuCursor::onUnlocks) break;
+				if (menu::menuCursor::onOptions){
+					menu::menuCursor::onOptions = false;
+					menu::menuCursor::onUnlocks = true;
+					sfx::menu::playMenuMove();
+					cursorMoveTime = 7;
+					break;
+				}
 				int oldPos = menu::menuCursor::cursorPos;
 				menu::menuCursor::cursorPos += 1;
 				menu::menuCursor::moveCursor();
@@ -633,7 +732,9 @@ void handleOfficeState(SceCtrlData ctrlData) {
 		}
 
 		if (pauseActive){
+			perspective::begin();
 			office::blackout::render();
+			perspective::end(drawTarget);
 			renderPauseMenu(ctrlData);
 			reseted = false;
 			return;
@@ -654,7 +755,9 @@ void handleOfficeState(SceCtrlData ctrlData) {
 		}
 
 		office::main::moveOffice();
+		perspective::begin();
 		office::blackout::render();
+		perspective::end(drawTarget);
 		office::blackout::update();
 		animatronic::runPoweroutFreddy();
 		reseted = false;
@@ -673,6 +776,7 @@ void handleOfficeState(SceCtrlData ctrlData) {
 
 	if (pauseActive){
 		if (!camera::isUsing || camera::closing){
+			perspective::begin();
 			office::render::renderOffice();
 			office::render::renderFan();
 			office::render::renderPumpkin();
@@ -682,10 +786,11 @@ void handleOfficeState(SceCtrlData ctrlData) {
 			office::render::renderButtons();
 			office::render::renderDoors();
 			office::render::renderHalloweenLights();
+			perspective::end(drawTarget);
 		}
 		camera::render::renderCamFlip();
 		if (camera::isUsing && sprite::UI::office::loaded && (!mixerIsLowMem() || (animatronic::foxy::position != 3 && animatronic::foxy::position != 4))){
-			camera::render::renderCamera();
+			renderCurvedCamera();
 		}
 		camera::n_static::renderStatic();
 		camera::n_static2::render();
@@ -749,6 +854,7 @@ void handleOfficeState(SceCtrlData ctrlData) {
 	knockTick();
 
     if (!camera::isUsing || camera::closing) {
+        perspective::begin();
         office::render::renderOffice();
 		office::render::renderFan();
 		office::render::renderPumpkin();
@@ -760,12 +866,13 @@ void handleOfficeState(SceCtrlData ctrlData) {
         office::render::renderButtons();
         office::render::renderDoors();
         office::render::renderHalloweenLights();
+        perspective::end(drawTarget);
     }
 	office::render::animateFan();
 
     camera::render::renderCamFlip();
     if (camera::isUsing && sprite::UI::office::loaded && (!mixerIsLowMem() || (animatronic::foxy::position != 3 && animatronic::foxy::position != 4))) {
-        camera::render::renderCamera();
+        renderCurvedCamera();
     }
 
     animatronic::runAiLoop();
@@ -1011,7 +1118,7 @@ void handleJumpscareState(){
 		if (camera::closing) camera::animation::closeCams();
 		camera::render::renderCamFlip();
 		if (camera::isUsing && sprite::UI::office::loaded && (!mixerIsLowMem() || (animatronic::foxy::position != 3 && animatronic::foxy::position != 4))){
-			camera::render::renderCamera();
+			renderCurvedCamera();
 		}
 		camera::n_static::renderStatic();
 		camera::n_static::animateStatic();
@@ -1146,8 +1253,8 @@ auto main() -> int {
 		sceGuFinish();
 		sceGuSync(0, 0);
 
-		sceGuSwapBuffers();
-
 		sceDisplayWaitVblankStart();
+
+		drawTarget = sceGuSwapBuffers();
     }
 }

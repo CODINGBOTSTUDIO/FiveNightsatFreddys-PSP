@@ -15,6 +15,7 @@ void sndStopAll();
 void sndStop(Snd* s);
 void sndPause(Snd* s, int paused);
 void sndSetMuted(int muted);
+void sndSetEnabled(bool enabled);
 void sndSetLoop(Snd* s, int loop);
 void sndSetVolume(Snd* s, int percent);
 bool sndPlaying(Snd* s);

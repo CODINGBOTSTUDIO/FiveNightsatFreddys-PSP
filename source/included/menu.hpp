@@ -43,9 +43,12 @@ namespace menu{
         void initNightinfo();
         void initCustomNight();
         void initUnlocks();
+        void initOptions();
 
         extern bool unlocksMode;
         extern bool onUnlocks;
+        extern bool optionsMode;
+        extern bool onOptions;
         extern bool warningMode;
         extern int warnSel;
     }

@@ -1,6 +1,7 @@
 #include "included/office.hpp"
 #include "included/camera.hpp"
 #include "included/menu.hpp"
+#include "included/perspective.hpp"
 
 namespace office{
     int wichOfficeFrame = 0;
@@ -69,6 +70,7 @@ namespace office{
         sprite::UI::office::loadCamUi();
 		officeImage::loadHalloweenSprites();
         swizzleToVRam = 0;
+        if (perspective::enabled) perspective::load();
 
         ambience::office::loadAmbience();
         ambience::office::loadFanSound();
@@ -78,6 +80,7 @@ namespace office{
 
     void unloadOfficeResources(){
         animatronic::waitForReload();
+        perspective::unload();
 
         officeImage::unloadOffice1Sprites();
         officeImage::unloadOffice2Sprites();

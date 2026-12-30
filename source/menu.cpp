@@ -1,4 +1,6 @@
 #include "included/menu.hpp"
+#include "included/options.hpp"
+#include "included/perspective.hpp"
 
 namespace menu{
     int whichFrame = 0;
@@ -7,6 +9,8 @@ namespace menu{
 	void loadMenuResources(bool loadNightText){
 		menuCursor::unlocksMode = false;
 		menuCursor::onUnlocks = false;
+		menuCursor::optionsMode = false;
+		menuCursor::onOptions = false;
 		menuCursor::warningMode = false;
 		menuCursor::warnSel = 0;
 		cheats::cheat1 = cheats::cheat2 = cheats::cheat3 = false;
@@ -266,6 +270,8 @@ namespace menu{
 		int posY = 155;
 		bool unlocksMode = false;
 		bool onUnlocks = false;
+		bool optionsMode = false;
+		bool onOptions = false;
 		bool warningMode = false;
 		int warnSel = 0;
 
@@ -326,14 +332,18 @@ namespace menu{
 			if (save::mode2Unlocked)
 				drawSpriteAlphaScaled(0, 0, 306, 44, image::menu::selectionText[3], 64, 233, 0, 0.38f);
 
-			if (cursorPos == 1 && !onUnlocks) {
+			if (cursorPos == 1 && !onUnlocks && !onOptions) {
 				drawSpriteAlphaScaled(0, 0, 63, 22, text::global::Night, 64, 195, 0, 0.5f);
 				drawSpriteAlphaScaled(0, 0, 20, 20, text::global::nightNumbersNormal[save::whichNight], 102, 194, 0, 0.5f);
 			}
 
 			drawSpriteAlphaScaled(0, 0, 170, 34, image::menu::selectionText[4], 397, 234, 0, 0.38f);
 
-			if (onUnlocks){
+			drawSpriteAlphaScaled(0, 0, 140, 34, image::menu::optionsButton, 397, 207, 0, 0.46f);
+
+			if (onOptions){
+				drawSpriteAlphaScaled(0, 0, 43, 26, image::menu::selectionCursor, 368, 210, 0, 0.43f);
+			} else if (onUnlocks){
 				drawSpriteAlphaScaled(0, 0, 43, 26, image::menu::selectionCursor, 368, 235, 0, 0.43f);
 			} else {
 				drawSpriteAlphaScaled(0, 0, 43, 26, image::menu::selectionCursor, 34, posY, 0, 0.43f);
@@ -343,6 +353,13 @@ namespace menu{
         void initUnlocks(){
             unlocksMode = true;
             onUnlocks = false;
+        }
+
+        void initOptions(){
+            optionsMode = true;
+            onOptions = false;
+            options::selected = 0;
+            perspective::load();
         }
 
         void initNewspaper(){

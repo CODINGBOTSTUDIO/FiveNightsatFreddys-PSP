@@ -36,6 +36,8 @@ namespace image{
 		Image *rareScreen[2];
         Image *selectionText[5] = {nullptr};
 		Image *selectionText2[3] = {nullptr};
+		Image *optionsButton = nullptr;
+		Image *optionText[2] = {nullptr};
         Image *selectionCursor = nullptr;
 		Image *selectionCursor2 = nullptr;
 		Image *cheatOn = nullptr;
@@ -162,6 +164,10 @@ namespace image{
 				}
 			}
 
+			loadOnce(optionsButton, loadPngT8, "romfs/gfx/menu/selection/options.png");
+			loadOnce(optionText[0], loadPngT8, "romfs/gfx/menu/selection/option1.png");
+			loadOnce(optionText[1], loadPngT8, "romfs/gfx/menu/selection/option2.png");
+
 			loadOnce(selectionCursor2, loadPngT4, "romfs/gfx/menu/selection/arrow2.png");
 
 			loadOnce(cheatOn, loadPngT8, "romfs/gfx/menu/selection/on.png");
@@ -192,6 +198,13 @@ namespace image{
 			for (int i = 0; i < 3; i++) {
                 freeImage(selectionText2[i]);
                 selectionText2[i] = nullptr;
+            }
+
+			freeImage(optionsButton);
+			optionsButton = nullptr;
+			for (int i = 0; i < 2; i++) {
+                freeImage(optionText[i]);
+                optionText[i] = nullptr;
             }
 
             freeImage(selectionCursor2);
