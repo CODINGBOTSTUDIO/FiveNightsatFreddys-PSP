@@ -139,6 +139,12 @@ namespace save {
         writeFile();
     }
 
+    void newGame() {
+        cur.night = 1;
+        writeFile();
+        readData();
+    }
+
     void clearData() {
         setDefaults();
         writeFile();

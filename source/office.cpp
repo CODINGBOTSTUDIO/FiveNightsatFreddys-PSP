@@ -67,6 +67,7 @@ namespace office{
         sprite::UI::office::loadTimeInfo();
         sprite::UI::office::loadMuteCall();
         sprite::UI::office::loadCamUi();
+		officeImage::loadHalloweenSprites();
         swizzleToVRam = 0;
 
         ambience::office::loadAmbience();
@@ -83,6 +84,7 @@ namespace office{
         officeImage::unloadFanSprites();
         officeImage::unloadGoldenFreddySprites();
 		officeImage::unloadPlushSprites();
+		officeImage::unloadHalloweenSprites();
 
         sprite::office::unloadButtons();
         sprite::office::unloadDoors();
@@ -140,12 +142,14 @@ namespace office{
 
     namespace render{
 		static int fanFrame = 0;
+		static int pumpkinFrame = 0;
 		static u64 fanLastTick = 0;
 		static const u64 FAN_INTERVAL_MICROS = 33333ULL;
 
 		void animateFan(){
 			u64 now;
 			now = g_frameTick;
+			pumpkinFrame = (int)((now / 66667ULL) % 7);
 
 			if (fanLastTick == 0){ fanLastTick = now; return; }
 
@@ -165,6 +169,19 @@ namespace office{
 			if (!img) return;
 
 			drawSpriteAlpha(0, 0, 53, 75, img, screenX, FAN_WORLD_Y, 0);
+		}
+
+		void renderPumpkin(){
+			if (!officeImage::halloween) return;
+
+			drawSpriteAlpha(pumpkinFrame * 44, 66, 42, 43, officeImage::halloween, 257 + (int)xPos[0], 141, 0);
+		}
+
+		void renderHalloweenLights(){
+			if (!officeImage::halloween) return;
+
+			drawSpriteAlpha(0, 0, 190, 48, officeImage::halloween, (int)xPos[0], 0, 0);
+			drawSpriteAlpha(192, 0, 183, 64, officeImage::halloween, 421 + (int)xPos[0], 0, 0);
 		}
 
 		void renderGoldenFreddy(){

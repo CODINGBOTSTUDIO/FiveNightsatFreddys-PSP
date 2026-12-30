@@ -49,6 +49,8 @@ namespace office{
         void renderDoors();
 		void renderFan();
 		void animateFan();
+		void renderPumpkin();
+		void renderHalloweenLights();
 		void renderGoldenFreddy();
 		void renderPlush();
     }

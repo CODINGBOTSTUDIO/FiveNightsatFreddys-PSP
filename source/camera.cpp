@@ -115,26 +115,15 @@ namespace camera{
 
 	namespace flicker2a {
 		bool off = false;
-		static int flickerFrames = 0;
 
 		void reset() {
 			off = false;
-			flickerFrames = 0;
 		}
 
 		void update() {
-			if (flickerFrames > 0) {
-				off = true;
-				flickerFrames--;
-				return;
-			}
-
-			if (rand() % 10 < 3) {
-				off = true;
-				flickerFrames = 2 + rand() % 4;
-			} else {
-				off = false;
-			}
+			const bool blink = rand() % 10 < 3;
+			const bool bonnieHere = (int)sprite::UI::office::bonniePosition == 3;
+			off = blink != bonnieHere;
 		}
 	}
 
@@ -168,6 +157,9 @@ namespace camera{
 
 			if (whichCamera == 3 && flicker2a::off && sprite::UI::office::cam2aFlicker)
 				left = sprite::UI::office::cam2aFlicker;
+
+			if (Image* twitch = sprite::UI::office::camTwitchImage(whichCamera))
+				left = twitch;
 
 			if (!left) return;
 

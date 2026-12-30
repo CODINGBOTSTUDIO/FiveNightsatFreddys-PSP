@@ -295,12 +295,7 @@ namespace menu{
 						warnSel = 1;
 					} else {
 						initNewspaper();
-						save::whichNight = 1;
-						save::clearData();
-
-						save::mode1Unlocked = 0;
-						save::mode2Unlocked = 0;
-						save::starAmount = 0;
+						save::newGame();
 					}
                     break;
                 case 1:

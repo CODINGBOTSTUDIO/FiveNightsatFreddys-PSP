@@ -451,11 +451,7 @@ void handleMenuState(SceCtrlData ctrlData){
                 case PSP_CTRL_CROSS:
                     if (menu::menuCursor::warnSel == 0){
                         menu::menuCursor::initNewspaper();
-                        save::whichNight = 1;
-                        save::clearData();
-                        save::mode1Unlocked = 0;
-                        save::mode2Unlocked = 0;
-                        save::starAmount = 0;
+                        save::newGame();
                     } else {
                         menu::menuCursor::warningMode = false;
                     }
@@ -677,11 +673,13 @@ void handleOfficeState(SceCtrlData ctrlData) {
 		if (!camera::isUsing || camera::closing){
 			office::render::renderOffice();
 			office::render::renderFan();
+			office::render::renderPumpkin();
 			office::render::renderPlush();
 			office::render::renderGoldenFreddy();
 			office::buttons::setButtonFrame();
 			office::render::renderButtons();
 			office::render::renderDoors();
+			office::render::renderHalloweenLights();
 		}
 		camera::render::renderCamFlip();
 		if (camera::isUsing && sprite::UI::office::loaded && (!mixerIsLowMem() || (animatronic::foxy::position != 3 && animatronic::foxy::position != 4))){
@@ -746,25 +744,12 @@ void handleOfficeState(SceCtrlData ctrlData) {
         sprite::UI::office::camScareRoll = rand() % 30 + 1;
     }
 
-    static bool scareWasActive = false;
-    if (camera::isUsing){
-        const bool scareNow = save::whichNight >= 4 &&
-            ((camera::whichCamera == 4 && sprite::UI::office::bonniePosition == 5) ||
-             (camera::whichCamera == 7 && sprite::UI::office::chicaPosition == 5)) &&
-            sprite::UI::office::camScareRoll >= 25;
-        if (scareNow != scareWasActive){
-            scareWasActive = scareNow;
-            animatronic::setReload();
-        }
-    } else {
-        scareWasActive = false;
-    }
-
 	knockTick();
 
     if (!camera::isUsing || camera::closing) {
         office::render::renderOffice();
 		office::render::renderFan();
+		office::render::renderPumpkin();
 		office::render::renderPlush();
 		office::render::renderGoldenFreddy();
         office::main::moveOffice();
@@ -772,6 +757,7 @@ void handleOfficeState(SceCtrlData ctrlData) {
         office::buttons::setButtonFrame();
         office::render::renderButtons();
         office::render::renderDoors();
+        office::render::renderHalloweenLights();
     }
 	office::render::animateFan();
 

@@ -1,5 +1,6 @@
 #include "included/image2.hpp"
 #include "included/mixer.hpp"
+#include <psprtc.h>
 #include <map>
 
 extern "C" Image* loadPng5650Cam(const char* filename);
@@ -745,6 +746,7 @@ namespace sprite{
                 "romfs/gfx/office/camera/animatronic/cam2a/cam2a-bonnie",
                 "romfs/gfx/office/camera/animatronic/cam2b/cam2b-bonnie",
                 "romfs/gfx/office/camera/animatronic/cam2b/cam2b-bonnieScare",
+                "romfs/gfx/office/camera/animatronic/cam2b/cam2b-bonnieTwitch",
                 "romfs/gfx/office/camera/animatronic/cam3/cam3-bonnie",
                 "romfs/gfx/office/camera/animatronic/cam4a/cam4a-chica",
                 "romfs/gfx/office/camera/animatronic/cam4a/cam4a-chicaclose",
@@ -752,6 +754,7 @@ namespace sprite{
                 "romfs/gfx/office/camera/animatronic/cam4a/cam4a-freddy",
                 "romfs/gfx/office/camera/animatronic/cam4b/cam4b-chica",
                 "romfs/gfx/office/camera/animatronic/cam4b/cam4b-chicaScare",
+                "romfs/gfx/office/camera/animatronic/cam4b/cam4b-chicaTwitch",
                 "romfs/gfx/office/camera/animatronic/cam4b/cam4b-freddy",
                 "romfs/gfx/office/camera/animatronic/cam4b/cam4b-freddy-r",
                 "romfs/gfx/office/camera/animatronic/cam5/cam5-bonnie",
@@ -797,7 +800,7 @@ namespace sprite{
                 "romfs/gfx/office/camera/main/cam7-r"
 			};
 			static const size_t camPreloadCount = sizeof(camPreloadPaths) / sizeof(camPreloadPaths[0]);
-			static const size_t camPreloadMainStart = 41;
+			static const size_t camPreloadMainStart = 43;
 			static bool camBaseOnly = false;
 			static bool camsOwned[11] = {};
 			static bool camsRightOwned[11] = {};
@@ -928,6 +931,49 @@ namespace sprite{
 			void rerollPic(){ picRoll = rand() % 100 + 1; }
 			int getPicRoll(){ return picRoll; }
 
+			static Image* camTwitch[2] = {nullptr, nullptr};
+			static bool camTwitchOwned[2] = {};
+			static volatile int camTwitchCamera = -1;
+
+			static void clearCamTwitch(){
+				camTwitchCamera = -1;
+				for (int i = 0; i < 2; i++){
+					if (camTwitchOwned[i]) retireImage(camTwitch[i]);
+					camTwitch[i] = nullptr;
+					camTwitchOwned[i] = false;
+				}
+			}
+
+			static void loadCamTwitch(int viewCam){
+				int target = -1;
+				if (save::whichNight >= 4){
+					if (viewCam == 4 && bonniePosition == 5) target = 4;
+					if (viewCam == 7 && chicaPosition == 5)  target = 7;
+				}
+				if (target == camTwitchCamera) return;
+
+				clearCamTwitch();
+				if (target < 0) return;
+
+				static const char* const paths[2][2] = {
+					{ "romfs/gfx/office/camera/animatronic/cam2b/cam2b-bonnieTwitch",
+					  "romfs/gfx/office/camera/animatronic/cam2b/cam2b-bonnieScare" },
+					{ "romfs/gfx/office/camera/animatronic/cam4b/cam4b-chicaTwitch",
+					  "romfs/gfx/office/camera/animatronic/cam4b/cam4b-chicaScare" }
+				};
+				for (int i = 0; i < 2; i++){
+					const std::string path = paths[target == 7][i];
+					camTwitchOwned[i] = !useCacheForPath(path);
+					camTwitch[i] = camTwitchOwned[i] ? loadPng5650Cam((path + ".png").c_str()) : camCacheGet(path);
+				}
+				camTwitchCamera = target;
+			}
+
+			Image* camTwitchImage(int camera){
+				if (camera != camTwitchCamera || camScareRoll < 25) return nullptr;
+				return camTwitch[camScareRoll >= 29];
+			}
+
             static void loadCamTo(int i, const std::string& path, const std::string& rightPath = ""){
 				const bool rightNeeded = (i != 5 && i != 9);
 				const std::string rp = rightNeeded
@@ -945,7 +991,6 @@ namespace sprite{
 			}
 
             void loadCams(int viewCam) {
-				(void)viewCam;
 				camLockTake();
 
                 auto getPath = [](const std::string& basePath, const std::string& suffix) -> std::string {
@@ -1012,9 +1057,7 @@ namespace sprite{
 				}
 
                 loadCamTo(4, (bonniePosition == 5)
-                ? ((save::whichNight >= 4 && camScareRoll >= 29)
-                        ? getPath("animatronic/cam2b/", "cam2b-bonnieScare")
-                        : getPath("animatronic/cam2b/", "cam2b-bonnie"))
+                ? getPath("animatronic/cam2b/", "cam2b-bonnie")
 								: (goldenFreddyState >= 1 ? getPath("main/", "cam2b-egg2")
 												: (picRoll == 1 ? getPath("main/", "cam2b-egg1")
 																: getPath("main/", "cam2b"))),
@@ -1042,9 +1085,7 @@ namespace sprite{
 
                 const std::string cam4bRight = getPath("main/", "cam4b-r");
                 if (chicaPosition == 5) {
-                    loadCamTo(7, (save::whichNight >= 4 && camScareRoll >= 29)
-                        ? getPath("animatronic/cam4b/", "cam4b-chicaScare")
-                        : getPath("animatronic/cam4b/", "cam4b-chica"), cam4bRight);
+                    loadCamTo(7, getPath("animatronic/cam4b/", "cam4b-chica"), cam4bRight);
                 } else if (freddyPosition == 5) {
                     loadCamTo(7, getPath("animatronic/cam4b/", "cam4b-freddy"));
                 } else {
@@ -1069,6 +1110,8 @@ namespace sprite{
                     loadCamTo(10, getPath("main/", "cam7"));
                 }
 
+				loadCamTwitch(viewCam);
+
 				if (foxyRunWanted && !foxyRunLoaded) loadFoxyRun();
 
                 loaded = true;
@@ -1087,6 +1130,7 @@ namespace sprite{
 					camPath[i].clear();
 					camRightPath[i].clear();
 				}
+				clearCamTwitch();
 				cam2aFlicker = nullptr;
 				cam2aPath.clear();
 
@@ -1533,6 +1577,7 @@ namespace officeImage{
 	Image *fanSprites[3];
 	Image *casidy = nullptr;
 	Image *plush = nullptr;
+	Image *halloween = nullptr;
 
     void loadOffice1Sprites(){
 		static const char* office1SpritesPaths[] = {
@@ -1603,6 +1648,18 @@ namespace officeImage{
 	void unloadPlushSprites(){
 		freeImage(plush);
 		plush = nullptr;
+	}
+
+	void loadHalloweenSprites(){
+		ScePspDateTime now;
+		if (sceRtcGetCurrentClockLocalTime(&now) < 0) return;
+		if (now.month != 10 || now.day != 31) return;
+		loadOnce(halloween, loadPng4444, "romfs/gfx/office/chuncks/halloween.png");
+	}
+
+	void unloadHalloweenSprites(){
+		freeImage(halloween);
+		halloween = nullptr;
 	}
 }
 

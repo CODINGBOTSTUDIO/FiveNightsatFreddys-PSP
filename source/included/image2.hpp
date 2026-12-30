@@ -199,6 +199,7 @@ namespace sprite{
             extern bool chicaD1;
 			extern int goldenFreddyState;
 			extern int camScareRoll;
+			Image* camTwitchImage(int camera);
 
             extern bool loaded;
 
@@ -276,6 +277,7 @@ namespace officeImage{
     extern Image *office2Sprites[5];
 	extern Image *fanSprites[3];
 	extern Image *casidy;
+	extern Image *halloween;
 	extern Image *plush;
 
     void loadOffice1Sprites();
@@ -283,12 +285,14 @@ namespace officeImage{
 	void loadFanSprites();
 	void loadGoldenFreddySprites();
 	void loadPlushSprites();
+	void loadHalloweenSprites();
 
     void loadOffice2Sprites();
     void unloadOffice2Sprites();
 	void unloadFanSprites();
 	void unloadGoldenFreddySprites();
 	void unloadPlushSprites();
+	void unloadHalloweenSprites();
 }
 
 namespace text{

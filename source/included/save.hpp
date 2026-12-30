@@ -10,6 +10,7 @@ namespace save{
     void file();
     void readData();
     void saveData();
+    void newGame();
     void clearData();
 
 }
