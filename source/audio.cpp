@@ -152,10 +152,12 @@ namespace call {
     bool stopped = false;
 
     bool muteButtonVisible = false;
-    static u64 phoneCallStartTick = 0;
+    static u64 phoneCallLastTick = 0;
+    static u64 phoneCallElapsed = 0;
     static bool userMuted = false;
+    static const u64 MUTE_BUTTON_SHOW_MICROS = 20000000ULL;
     static const u64 MUTE_BUTTON_HIDE_MICROS = 40000000ULL;
-    static const u64 MUTE_BUTTON_REAPPEAR_MICROS = 60000000ULL;
+    static const u64 MAX_FRAME_MICROS = 100000ULL;
 
     void loadPhoneCalls() {
         int nightIndex = save::whichNight - 1;
@@ -170,8 +172,8 @@ namespace call {
         if (nightIndex >= 0 && nightIndex < 5 && phoneCalls[nightIndex] != nullptr) {
             playOn(phoneCalls[nightIndex], CH_PHONE);
 
-            if (phoneCallStartTick == 0) {
-                phoneCallStartTick = g_frameTick;
+            if (phoneCallLastTick == 0) {
+                phoneCallLastTick = g_frameTick;
                 userMuted = false;
             }
         }
@@ -183,7 +185,7 @@ namespace call {
 	}
 
     void updateMuteButtonTimer(){
-		if (stopped || phoneCallStartTick == 0) return;
+		if (stopped || phoneCallLastTick == 0) return;
 
 		int nightIndex = save::whichNight - 1;
 		if (nightIndex < 0 || nightIndex >= 5) return;
@@ -193,22 +195,17 @@ namespace call {
 			return;
 		}
 
-		u64 now;
-		now = g_frameTick;
-		u64 elapsed = now - phoneCallStartTick;
+		const u64 step = g_frameTick - phoneCallLastTick;
+		phoneCallLastTick = g_frameTick;
+		phoneCallElapsed += step < MAX_FRAME_MICROS ? step : MAX_FRAME_MICROS;
 
-		if (userMuted){
-			muteButtonVisible = false;
-		}
-		else if (elapsed < MUTE_BUTTON_HIDE_MICROS || elapsed >= MUTE_BUTTON_REAPPEAR_MICROS){
-			muteButtonVisible = true;
-		}
-		else{
-			muteButtonVisible = false;
-		}
+		muteButtonVisible = !userMuted &&
+			phoneCallElapsed >= MUTE_BUTTON_SHOW_MICROS &&
+			phoneCallElapsed < MUTE_BUTTON_HIDE_MICROS;
 	}
 	void resetMuteTimer(){
-		phoneCallStartTick = 0;
+		phoneCallLastTick = 0;
+		phoneCallElapsed = 0;
 		muteButtonVisible = false;
 		userMuted = false;
 		stopped = false;

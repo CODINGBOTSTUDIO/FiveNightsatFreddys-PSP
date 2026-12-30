@@ -12,7 +12,7 @@ namespace dead{
         gameOverWaitFrames = 600;
         showingGameOver = false;
 		n_goldenEgg::triggered = false;
-        n_goldenEgg::crashDelay = 300;
+        n_goldenEgg::crashDelay = 60;
     }
 
 	void setStaticFrames(float frames){
@@ -52,7 +52,7 @@ namespace dead{
 
 	namespace n_goldenEgg {
         bool triggered = false;
-        float crashDelay = 300;
+        float crashDelay = 60;
 
         void render(){
             if (triggered){
@@ -111,7 +111,7 @@ namespace dead{
 			sfx::jumpscare::playJumpscare2Sound();
 
 			n_goldenEgg::triggered = true;
-			n_goldenEgg::crashDelay = 300;
+			n_goldenEgg::crashDelay = 60;
 		}
 
         void initMenu(){

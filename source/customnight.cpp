@@ -5,14 +5,14 @@ namespace customnight{
     float actualReticlePosition;
     std::string editing = "freddy";
 
-    float crashDelay = 300;
+    float crashDelay = 60;
     bool mustCrash = false;
 
     void reset(){
 		reticlePosition = 0;
 		actualReticlePosition = 60;
 		mustCrash = false;
-		crashDelay = 300;
+		crashDelay = 60;
 	}
 
 	static float* const kLevel[4] = {
@@ -144,7 +144,7 @@ namespace customnight{
 
 			if (f == 1 && b == 9 && c == 8 && x == 7){
 				mustCrash = true;
-				crashDelay = 300;
+				crashDelay = 60;
 				unloadScreen();
 				sprite::UI::customnight::loadGoldenFreddy();
 				sfx::jumpscare::loadJumpscare2Sound();

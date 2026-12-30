@@ -70,10 +70,7 @@ namespace jumpscare{
         void animateJumpscare(){
             if (isSingle()){
                 creepyFrames += 1;
-                if (creepyFrames >= 300){
-                    sfx::jumpscare::unloadJumpscare2Sound();
-                    initDeathScreen();
-                }
+                if (creepyFrames >= 60) sceKernelExitGame();
                 return;
             }
 
