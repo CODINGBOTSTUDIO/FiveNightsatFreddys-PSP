@@ -55,20 +55,20 @@ Each screen is represented by an explicit state in `state::Id`, with its own han
 ## Screenshots
 <table>
   <tr>
-    <td><img src="https://codingbotdeveloper.weebly.com/uploads/1/4/5/0/145067415/menuupdated_orig.png" width="500"></td>
+    <td><img src="https://codingbotdeveloper.weebly.com/uploads/1/4/5/0/145067415/menufinal_orig.png" width="500"></td>
+    <td><img src="https://codingbotdeveloper.weebly.com/uploads/1/4/5/0/145067415/optionsmenu_orig.png" width="500"></td>
+  </tr>
+  <tr>
     <td><img src="https://codingbotdeveloper.weebly.com/uploads/1/4/5/0/145067415/unlocksmenuupdated_orig.png" width="500"></td>
-  </tr>
-  <tr>
     <td><img src="https://codingbotdeveloper.weebly.com/uploads/1/4/5/0/145067415/costumnightupdated_orig.png" width="500"></td>
+  </tr>
+  <tr>
     <td><img src="https://codingbotdeveloper.weebly.com/uploads/1/4/5/0/145067415/paper0_orig.png" width="500"></td>
-  </tr>
-  <tr>
     <td><img src="https://codingbotdeveloper.weebly.com/uploads/1/4/5/0/145067415/office-updated_orig.png" width="500"></td>
-    <td><img src="https://codingbotdeveloper.weebly.com/uploads/1/4/5/0/145067415/camera-updated_orig.png" width="500"></td>
   </tr>
   <tr>
+    <td><img src="https://codingbotdeveloper.weebly.com/uploads/1/4/5/0/145067415/camera-updated_orig.png" width="500"></td>
     <td><img src="https://codingbotdeveloper.weebly.com/uploads/1/4/5/0/145067415/officeplushlatest_orig.png" width="500"></td>
-    <td><img src="https://codingbotdeveloper.weebly.com/uploads/1/4/5/0/145067415/image_orig.png" width="500"></td>
   </tr>
 </table>
 
