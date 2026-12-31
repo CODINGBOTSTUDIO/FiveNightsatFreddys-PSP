@@ -14,8 +14,9 @@ namespace options {
 		constexpr const char* PATH = "saves/options.txt";
 		constexpr const char* TMP  = "saves/options.tmp";
 
-		const char* const KEYS[COUNT] = {"perspective", "audio"};
-		bool values[COUNT] = {true, true};
+		const char* const KEYS[COUNT] = {"perspective", "audio", "console_controls"};
+		constexpr bool DEFAULTS[COUNT] = {true, true, false};
+		bool values[COUNT] = {true, true, false};
 
 		void apply() {
 			perspective::enabled = values[0];
@@ -26,14 +27,15 @@ namespace options {
 			FILE* f = fopen(path, "rb");
 			if (!f) return false;
 
-			bool read[COUNT] = {true, true};
+			bool read[COUNT];
+			memcpy(read, DEFAULTS, sizeof(read));
 			int found = 0;
 			char line[64];
 
 			while (fgets(line, sizeof(line), f)) {
-				char key[16];
+				char key[24];
 				int val;
-				if (sscanf(line, " %15[a-zA-Z0-9_] = %d", key, &val) != 2) continue;
+				if (sscanf(line, " %23[a-zA-Z0-9_] = %d", key, &val) != 2) continue;
 
 				for (int i = 0; i < COUNT; ++i) {
 					if (!strcmp(key, KEYS[i])) { read[i] = val != 0; ++found; }
@@ -68,7 +70,7 @@ namespace options {
 	}
 
 	void load() {
-		for (bool& v : values) v = true;
+		memcpy(values, DEFAULTS, sizeof(values));
 
 		if (!readFile(PATH, 1)) {
 			readFile(TMP, COUNT);

@@ -1,3 +1,4 @@
+#include "included/options.hpp"
 #include "included/image2.hpp"
 #include "included/mixer.hpp"
 #include <psprtc.h>
@@ -37,7 +38,7 @@ namespace image{
         Image *selectionText[5] = {nullptr};
 		Image *selectionText2[3] = {nullptr};
 		Image *optionsButton = nullptr;
-		Image *optionText[2] = {nullptr};
+		Image *optionText[3] = {nullptr};
         Image *selectionCursor = nullptr;
 		Image *selectionCursor2 = nullptr;
 		Image *cheatOn = nullptr;
@@ -167,6 +168,7 @@ namespace image{
 			loadOnce(optionsButton, loadPngT8, "romfs/gfx/menu/selection/options.png");
 			loadOnce(optionText[0], loadPngT8, "romfs/gfx/menu/selection/option1.png");
 			loadOnce(optionText[1], loadPngT8, "romfs/gfx/menu/selection/option2.png");
+			loadOnce(optionText[2], loadPngT8, "romfs/gfx/menu/selection/option3.png");
 
 			loadOnce(selectionCursor2, loadPngT4, "romfs/gfx/menu/selection/arrow2.png");
 
@@ -202,7 +204,7 @@ namespace image{
 
 			freeImage(optionsButton);
 			optionsButton = nullptr;
-			for (int i = 0; i < 2; i++) {
+			for (int i = 0; i < 3; i++) {
                 freeImage(optionText[i]);
                 optionText[i] = nullptr;
             }
@@ -1175,7 +1177,9 @@ namespace sprite{
                 loadOnce(camMap, loadPngT4, "romfs/gfx/office/ui/camera-map.png");
 				loadOnce(camMap2, loadPngT4, "romfs/gfx/office/ui/camera-map2.png");
 
-				loadOnce(monitorButton, loadPngT8, "romfs/gfx/office/ui/monitor_button.png");
+				loadOnce(monitorButton, loadPngT8, options::isOn(options::CONSOLE_CONTROLS)
+					? "romfs/gfx/office/ui/monitor_button2.png"
+					: "romfs/gfx/office/ui/monitor_button.png");
 
                 loadOnce(mapIcons, loadPng5650, "romfs/gfx/office/ui/mapIcons.png");
 

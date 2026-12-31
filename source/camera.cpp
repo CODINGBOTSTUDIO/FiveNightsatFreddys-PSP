@@ -228,7 +228,18 @@ namespace camera{
 					camOf(sprite::UI::office::freddyPosition, 0),
 					camOf(sprite::UI::office::bonniePosition, 1),
 					camOf(sprite::UI::office::chicaPosition,  2),
-					!animatronic::foxy::atDoor ? 2 : -1
+					(!animatronic::foxy::atDoor && animatronic::foxy::position < 3) ? 2 : -1
+				};
+
+				const bool bonnieAtDoor = (int)animatronic::bonnie::position == 6 && !animatronic::bonnie::inOffice;
+				const bool chicaAtDoor  = (int)animatronic::chika::position  == 6 && !animatronic::chika::inOffice;
+				const bool foxyLeftCove = !animatronic::foxy::atDoor && animatronic::foxy::position >= 3;
+
+				const struct { bool show; int x; int y; } offCamera[4] = {
+					{animatronic::freddy::inOffice, 376, 252},
+					{bonnieAtDoor,                  376, 232},
+					{chicaAtDoor,                   416, 232},
+					{foxyLeftCove,                  356, 203}
 				};
 
 				auto camCount = [&](int cam) {
@@ -238,6 +249,10 @@ namespace camera{
 				};
 
 				for (int i = 0; i < 4; i++){
+					if (offCamera[i].show){
+						drawSpriteAlphaScaled(0, i * 21, 47, 23, sprite::UI::office::mapIcons, offCamera[i].x, offCamera[i].y, 0, 0.5f);
+						continue;
+					}
 					if (cams[i] < 0) continue;
 					int slot = 0;
 					for (int j = 0; j < i; j++) if (cams[j] == cams[i]) slot++;
@@ -259,6 +274,10 @@ namespace camera{
 						ix = bx + 17;
 						if (ix + 18 > 480) ix = 480 - 18;
 						iy = by - 3 + slot * 10;
+					}
+					if (i == 0 && chicaAtDoor){
+						if (cams[i] == 6) iy -= 4;
+						else if (cams[i] == 7) iy += 4;
 					}
 					drawSpriteAlphaScaled(0, i * 21, 47, 23, sprite::UI::office::mapIcons, ix, iy, 0, 0.5f);
 				}

@@ -1,7 +1,8 @@
 #pragma once
 
 namespace options {
-	constexpr int COUNT = 2;
+	constexpr int COUNT = 3;
+	constexpr int CONSOLE_CONTROLS = 2;
 
 	extern int selected;
 

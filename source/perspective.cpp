@@ -51,7 +51,7 @@ namespace perspective {
 			const float bottom = centerY + (SCR_H - centerY) * ratio;
 			const float left = (float)(i * STRIP_W);
 			const float right = left + STRIP_W;
-			vertices[i * 2] = {left,  top,    left,  0.0f,         0.0f};
+			vertices[i * 2] = {left, top, left, 0.0f, 0.0f};
 			vertices[i * 2 + 1] = {right, bottom, right, (float)SCR_H, 0.0f};
 		}
 		sceKernelDcacheWritebackRange(vertices, sizeof(vertices));

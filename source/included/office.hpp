@@ -101,5 +101,4 @@ namespace office{
         void render();
         void reset();
     }
-
 }

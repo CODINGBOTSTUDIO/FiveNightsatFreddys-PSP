@@ -19,7 +19,7 @@ namespace image{
         extern Image *selectionText[5];
 		extern Image *selectionText2[3];
 		extern Image *optionsButton;
-		extern Image *optionText[2];
+		extern Image *optionText[3];
         extern Image *selectionCursor;
 		extern Image *selectionCursor2;
 		extern Image *cheatOn;

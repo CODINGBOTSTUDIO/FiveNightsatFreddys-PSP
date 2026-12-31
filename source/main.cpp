@@ -344,9 +344,9 @@ float cursorMoveTime = 5;
 static bool optionHeld = false;
 
 static void handleOptionsMenu(const SceCtrlData& ctrlData){
-    static const int optionW[options::COUNT] = {359, 122};
-    static const int optionY[options::COUNT] = {85, 145};
-    static const float optionScale[options::COUNT] = {0.5f, 0.41f};
+    static const int optionW[options::COUNT] = {359, 122, 396};
+    static const int optionY[options::COUNT] = {58, 118, 178};
+    static const float optionScale[options::COUNT] = {0.5f, 0.41f, 0.41f};
 
     for (int i = 0; i < options::COUNT; i++){
         const int x = (SCR_WIDTH - (int)(optionW[i] * optionScale[i])) / 2;
@@ -383,7 +383,7 @@ static void handleOptionsMenu(const SceCtrlData& ctrlData){
     switch (ctrlData.Buttons){
         case PSP_CTRL_UP:
         case PSP_CTRL_DOWN:
-            options::selected = (options::selected + 1) % options::COUNT;
+            options::selected = (options::selected + (ctrlData.Buttons == PSP_CTRL_UP ? options::COUNT - 1 : 1)) % options::COUNT;
             sfx::menu::playMenuMove();
             cursorMoveTime = 7;
             break;
@@ -685,6 +685,23 @@ static void knockTick() {
 static bool pauseActive = false;
 static int pauseDebounce = 0;
 static bool honkHeld = false;
+static bool camTriggerHeld = false;
+
+static office::Direction lookDirection(const SceCtrlData& ctrlData){
+	if (options::isOn(options::CONSOLE_CONTROLS)){
+		constexpr int CENTER = 128;
+		constexpr int DEAD_ZONE = 48;
+		if (ctrlData.Lx < CENTER - DEAD_ZONE) return office::Direction::Right;
+		if (ctrlData.Lx > CENTER + DEAD_ZONE) return office::Direction::Left;
+		return office::Direction::None;
+	}
+
+	switch (ctrlData.Buttons){
+		case PSP_CTRL_LEFT:  return office::Direction::Right;
+		case PSP_CTRL_RIGHT: return office::Direction::Left;
+		default:             return office::Direction::None;
+	}
+}
 
 static void renderPauseMenu(SceCtrlData ctrlData){
 	Image *pz = sprite::UI::office::pause;
@@ -741,11 +758,7 @@ void handleOfficeState(SceCtrlData ctrlData) {
 		}
 
 		if (!camera::isUsing) {
-			switch (ctrlData.Buttons) {
-				case PSP_CTRL_LEFT:  office::dir = office::Direction::Right; break;
-				case PSP_CTRL_RIGHT: office::dir = office::Direction::Left;  break;
-				default:             office::dir = office::Direction::None;  break;
-			}
+			office::dir = lookDirection(ctrlData);
 		}
 
 		timegame::update::updateTime();
@@ -945,17 +958,7 @@ void handleOfficeState(SceCtrlData ctrlData) {
 	camera::interference::update();
 
     if (!camera::isUsing) {
-        switch (ctrlData.Buttons) {
-            case PSP_CTRL_LEFT:
-                office::dir = office::Direction::Right;
-                break;
-            case PSP_CTRL_RIGHT:
-                office::dir = office::Direction::Left;
-                break;
-            default:
-                office::dir = office::Direction::None;
-                break;
-        }
+        office::dir = lookDirection(ctrlData);
 
         office::buttonState = (ctrlData.Buttons & PSP_CTRL_CROSS) ? office::ButtonState::Down : office::ButtonState::Up;
 
@@ -978,15 +981,28 @@ void handleOfficeState(SceCtrlData ctrlData) {
         }
     }
 
+	const bool consoleControls = options::isOn(options::CONSOLE_CONTROLS);
+	const unsigned int honkButton = consoleControls ? PSP_CTRL_SQUARE : PSP_CTRL_CROSS;
+	const bool honkDown = ctrlData.Buttons & honkButton;
+	bool honkPressed = honkDown && !honkHeld;
+	honkHeld = honkDown;
+
     if (ctrlData.Buttons & PSP_CTRL_SQUARE) {
         if (!call::stopped && call::muteButtonVisible) {
             call::pressMute();
+            if (consoleControls) honkPressed = false;
         }
     }
 
+	const bool triggerDown = (ctrlData.Buttons & PSP_CTRL_LTRIGGER) && !(ctrlData.Buttons & PSP_CTRL_RTRIGGER);
+	if (consoleControls && triggerDown && !camTriggerHeld) {
+		camera::animation::camera();
+	}
+	camTriggerHeld = ctrlData.Buttons & PSP_CTRL_LTRIGGER;
+
     switch (ctrlData.Buttons) {
         case PSP_CTRL_TRIANGLE:
-            if (camera::buttonState == office::ButtonState::Up) {
+            if (!consoleControls && camera::buttonState == office::ButtonState::Up) {
                 camera::animation::camera();
             }
             camera::buttonState = office::ButtonState::Held;
@@ -1025,11 +1041,9 @@ void handleOfficeState(SceCtrlData ctrlData) {
             break;
     }
 
-	const bool crossDown = ctrlData.Buttons & PSP_CTRL_CROSS;
-	if (crossDown && !honkHeld && !camera::isUsing && office::easterEgg::inHonkZone) {
+	if (honkPressed && !camera::isUsing && office::easterEgg::inHonkZone) {
 		sfx::office::playHonk();
 	}
-	honkHeld = crossDown;
 
     reseted = false;
 }
