@@ -341,6 +341,7 @@ static void updateSaveWipe(const SceCtrlData& ctrlData){
 }
 
 float cursorMoveTime = 5;
+static constexpr int NEW_GAME_DELAY = 20;
 static bool optionHeld = false;
 
 static void handleOptionsMenu(const SceCtrlData& ctrlData){
@@ -397,7 +398,7 @@ static void handleOptionsMenu(const SceCtrlData& ctrlData){
 }
 
 void handleMenuState(SceCtrlData ctrlData){
-	updateSaveWipe(ctrlData);
+	if (menu::menuCursor::newGameFrames == 0) updateSaveWipe(ctrlData);
 
     const bool curved = menu::menuCursor::optionsMode;
 
@@ -530,8 +531,7 @@ void handleMenuState(SceCtrlData ctrlData){
                     break;
                 case PSP_CTRL_CROSS:
                     if (menu::menuCursor::warnSel == 0){
-                        menu::menuCursor::initNewspaper();
-                        save::newGame();
+                        menu::menuCursor::startNewGame();
                     } else {
                         menu::menuCursor::warningMode = false;
                     }
@@ -555,6 +555,16 @@ void handleMenuState(SceCtrlData ctrlData){
     menu::render::renderTip();
     menu::render::renderStars();
     menu::menuCursor::renderCursor();
+
+    if (menu::menuCursor::newGameFrames > 0){
+        if (++menu::menuCursor::newGameFrames > NEW_GAME_DELAY){
+            menu::menuCursor::newGameFrames = 0;
+            newspaper::captureMenu(drawTarget);
+            menu::menuCursor::initNewspaper();
+        }
+        resetMain();
+        return;
+    }
 
     if (cursorMoveTime <= 0){
         switch (ctrlData.Buttons){
@@ -628,9 +638,9 @@ void handleMenuState(SceCtrlData ctrlData){
     resetMain();
 }
 
-void handleNewspaperState(){
+void handleNewspaperState(const SceCtrlData& ctrlData){
     newspaper::render::renderNewspaper();
-    newspaper::next::initNightinfo();
+    newspaper::next::initNightinfo(ctrlData.Buttons & PSP_CTRL_CROSS);
 
     resetMain();
 }
@@ -1184,7 +1194,7 @@ void handleState(SceCtrlData ctrlData){
         handleMenuState(ctrlData);
     }
     else if (state::isNewspaper){
-        handleNewspaperState();
+        handleNewspaperState(ctrlData);
     }
     else if (state::isNightinfo){
         handleNightInfoState();

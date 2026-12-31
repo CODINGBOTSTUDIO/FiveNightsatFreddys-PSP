@@ -39,6 +39,7 @@ namespace menu{
         void moveCursor();
         void select();
 
+        void startNewGame();
         void initNewspaper();
         void initNightinfo();
         void initCustomNight();
@@ -51,6 +52,7 @@ namespace menu{
         extern bool onOptions;
         extern bool warningMode;
         extern int warnSel;
+        extern int newGameFrames;
     }
 
     namespace cheats{

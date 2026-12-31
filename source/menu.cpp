@@ -13,6 +13,7 @@ namespace menu{
 		menuCursor::onOptions = false;
 		menuCursor::warningMode = false;
 		menuCursor::warnSel = 0;
+		menuCursor::newGameFrames = 0;
 		cheats::cheat1 = cheats::cheat2 = cheats::cheat3 = false;
 		cheats::selected = 0;
 		plush::selected = 0;
@@ -274,6 +275,7 @@ namespace menu{
 		bool onOptions = false;
 		bool warningMode = false;
 		int warnSel = 0;
+		int newGameFrames = 0;
 
 		static const int cursorY[4] = {153, 180, 210, 235};
 
@@ -300,8 +302,7 @@ namespace menu{
 						warningMode = true;
 						warnSel = 1;
 					} else {
-						initNewspaper();
-						save::newGame();
+						startNewGame();
 					}
                     break;
                 case 1:
@@ -360,6 +361,12 @@ namespace menu{
             onOptions = false;
             options::selected = 0;
             perspective::load();
+        }
+
+        void startNewGame(){
+            warningMode = false;
+            newGameFrames = 1;
+            save::newGame();
         }
 
         void initNewspaper(){
