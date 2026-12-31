@@ -2,16 +2,16 @@
 #include <psprtc.h>
 
 namespace nightinfo{
-    float countdown = 150;
+    float countdown = 191;
     bool nightObjectsLoaded = false;
     bool isLoading = false;
     bool deactivated = false;
     bool loadedMain = false;
 
-	const float FADE_DURATION = 30.0f;
+	const float FADE_DURATION = 60.0f;
 
     void reset(){
-        countdown = 150;
+        countdown = 191;
         nightObjectsLoaded = false;
         isLoading = false;
         deactivated = false;

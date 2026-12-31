@@ -1,5 +1,7 @@
 #include "included/sixam.hpp"
 #include "included/menu.hpp"
+#include "included/ending.hpp"
+#include "included/transition.hpp"
 
 namespace sixam{
     int whichNumber = 5;
@@ -10,14 +12,24 @@ namespace sixam{
     static const float ANIM_END   = 6.0f;
     static const float AFTER_ANIM = 200.0f / 60.0f;
     static const float TOTAL      = ANIM_END + AFTER_ANIM;
+    static const float FADE_OUT   = 0.9f;
+    static constexpr int FADE_IN_FRAMES = 60;
+
+    static bool chimesStarted = false;
+
+    void start(){
+        transition::begin(FADE_IN_FRAMES);
+    }
 
     void reset(){
         whichNumber = 5;
         delayChange = 150;
         startTick = 0;
+        chimesStarted = false;
     }
 
     static float elapsedSec(){
+        if (transition::active()) return 0.0f;
         u64 now;
         now = g_frameTick;
         if (startTick == 0) startTick = now;
@@ -38,34 +50,32 @@ namespace sixam{
 			static const int   DIGIT_Y = 108;
 			static const int   TRAVEL  = 48;
 
-			u64 now;
-			now = g_frameTick;
-			if (startTick == 0) startTick = now;
+			const float elapsed = elapsedSec();
+			if (!transition::active() && !chimesStarted){
+				chimesStarted = true;
+				sfx::sixam::playSixAm();
+			}
 
-			float elapsed = (float)(now - startTick) / 1000000.0f;
 			float t = (elapsed - HOLD) / SLIDE;
 			if (t < 0.0f) t = 0.0f;
 			if (t > 1.0f) t = 1.0f;
 
 			int offset = (int)(TRAVEL * t + 0.5f);
 
-			const float remaining = TOTAL - elapsed;
-			int alpha = 255;
-			if (remaining < 0.5f) {
-				alpha = (int)(255.0f * (remaining / 0.5f));
-				if (alpha < 0) alpha = 0;
-				if (alpha > 255) alpha = 255;
-			}
-
 			if (t < 1.0f)
-				drawSpriteFadeScaled(0, 0, 12, 16, text::global::nightNumbersPixel[5], DIGIT_X, DIGIT_Y - offset, alpha, 1.8f);
+				drawSpriteFadeScaled(0, 0, 12, 16, text::global::nightNumbersPixel[5], DIGIT_X, DIGIT_Y - offset, 255, 1.8f);
 
-			drawSpriteFadeScaled(0, 0, 12, 16, text::global::nightNumbersPixel[6], DIGIT_X, DIGIT_Y + TRAVEL - offset, alpha, 1.8f);
+			drawSpriteFadeScaled(0, 0, 12, 16, text::global::nightNumbersPixel[6], DIGIT_X, DIGIT_Y + TRAVEL - offset, 255, 1.8f);
 
 			if (image::n_sixam::layout)
 				drawSpriteAlpha(0, 0, 480, 272, image::n_sixam::layout, 0, 0, 0);
 
-			drawSpriteFade(0, 0, 42, 26, sprite::UI::office::AM, 240, 110, alpha);
+			drawSpriteFade(0, 0, 42, 26, sprite::UI::office::AM, 240, 110, 255);
+
+			if (elapsed > TOTAL){
+				const float fade = (elapsed - TOTAL) / FADE_OUT;
+				transition::darken(fade < 1.0f ? (int)(255.0f * fade) : 255);
+			}
 		}
     }
     namespace animate{
@@ -80,7 +90,7 @@ namespace sixam{
     }
     namespace next{
         void wait(){
-            if (elapsedSec() < TOTAL) return;
+            if (elapsedSec() < TOTAL + FADE_OUT) return;
 
 			save::whichNight = completedNight;
 
@@ -105,7 +115,7 @@ namespace sixam{
 			state::isSixAm = false;
 			image::n_ending::loadEnding();
 			music::n_ending::loadEndingSong();
-			music::n_ending::playEndingSong();
+			ending::start();
 			state::isEnding = true;
 		}
         void initNightinfo(){

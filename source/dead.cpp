@@ -1,11 +1,14 @@
 #include "included/dead.hpp"
 #include "included/office.hpp"
 #include "included/menu.hpp"
+#include "included/transition.hpp"
 
 namespace dead{
     float waitFrames = 600;
     float gameOverWaitFrames = 600;
     bool showingGameOver = false;
+
+    static constexpr int GAME_OVER_FADE_FRAMES = 60;
 
     void reset(){
         waitFrames = 600;
@@ -82,13 +85,14 @@ namespace dead{
             if (!showingGameOver){
                 if (waitFrames <= 0){
 					showingGameOver = true;
+					transition::begin(GAME_OVER_FADE_FRAMES);
 					sfx::jumpscare::unloadDeadSound();
 				}
                 else{
                     waitFrames -= 1;
                 }
             }
-            else{
+            else if (!transition::active()){
                 if (gameOverWaitFrames <= 0){
                     if (rand() % 10000 == 0){
                         triggerGoldenEgg();

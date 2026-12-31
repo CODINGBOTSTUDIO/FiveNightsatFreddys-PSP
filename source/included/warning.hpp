@@ -12,6 +12,6 @@ namespace warning{
         void renderWarning();
     }
     namespace next{
-        void initMenu();
+        void initMenu(bool skipDown);
     }
 }

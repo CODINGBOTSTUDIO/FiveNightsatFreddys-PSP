@@ -5,7 +5,7 @@
 
 namespace newspaper{
     void reset();
-    void captureMenu(void* screen);
+    void start();
 
     namespace render{
         void renderNewspaper();

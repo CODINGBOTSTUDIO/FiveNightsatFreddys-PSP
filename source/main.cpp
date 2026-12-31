@@ -23,6 +23,7 @@
 #include "included/image.h"
 #include "included/graphics.h"
 #include "included/perspective.hpp"
+#include "included/transition.hpp"
 #include "included/options.hpp"
 
 #include <cstdlib>
@@ -159,6 +160,10 @@ void* fbp0 = NULL;
 void* fbp1 = NULL;
 static void* drawTarget = NULL;
 
+
+void* shownBuffer(){
+    return drawTarget == fbp0 ? fbp1 : fbp0;
+}
 
 void InitGU()
 {
@@ -298,9 +303,9 @@ void resetMain(){
     }
 }
 
-void handleWarningState(){
+void handleWarningState(const SceCtrlData& ctrlData){
     warning::render::renderWarning();
-    warning::next::initMenu();
+    warning::next::initMenu(ctrlData.Buttons & PSP_CTRL_CROSS);
 }
 
 void handleRareState(){
@@ -559,7 +564,7 @@ void handleMenuState(SceCtrlData ctrlData){
     if (menu::menuCursor::newGameFrames > 0){
         if (++menu::menuCursor::newGameFrames > NEW_GAME_DELAY){
             menu::menuCursor::newGameFrames = 0;
-            newspaper::captureMenu(drawTarget);
+            newspaper::start();
             menu::menuCursor::initNewspaper();
         }
         resetMain();
@@ -1072,6 +1077,11 @@ void handleCustomNightState(SceCtrlData ctrlData) {
 
     customnight::reticle::updatePosition();
 
+    if (transition::active()) {
+        resetMain();
+        return;
+    }
+
     if (cursorMoveTime <= 0) {
         switch (ctrlData.Buttons) {
             case PSP_CTRL_RTRIGGER:
@@ -1188,7 +1198,7 @@ void handleDeadState(){
 
 void handleState(SceCtrlData ctrlData){
     if (state::isWarning){
-        handleWarningState();
+        handleWarningState(ctrlData);
     }
     else if (state::isMenu){
         handleMenuState(ctrlData);
@@ -1252,6 +1262,7 @@ auto main() -> int {
         sceGuClear(GU_COLOR_BUFFER_BIT);
 
         handleState(ctrlData);
+        transition::render();
 
         int sel = ((ctrlData.Buttons & PSP_CTRL_LTRIGGER) && (ctrlData.Buttons & PSP_CTRL_RTRIGGER)) ? 1 : 0;
         if (sel && !dbgSelectPrev) guDebugOn = !guDebugOn;

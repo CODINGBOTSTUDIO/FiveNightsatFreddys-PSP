@@ -6,6 +6,7 @@
 
 namespace ending{
 
+    void start();
     void reset();
 
     namespace render{

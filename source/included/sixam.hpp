@@ -12,6 +12,7 @@
 
 namespace sixam{
 
+    void start();
     void reset();
 
     namespace saveIt{

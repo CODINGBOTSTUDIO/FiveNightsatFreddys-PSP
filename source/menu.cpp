@@ -1,8 +1,11 @@
 #include "included/menu.hpp"
 #include "included/options.hpp"
 #include "included/perspective.hpp"
+#include "included/transition.hpp"
 
 namespace menu{
+	static constexpr int CUSTOM_NIGHT_FADE_FRAMES = 34;
+
     int whichFrame = 0;
 	int backgroundAlpha = 255;
 
@@ -403,6 +406,8 @@ namespace menu{
         }
 
         void initCustomNight(){
+            transition::begin(CUSTOM_NIGHT_FADE_FRAMES);
+
             state::isMenu = false;
             image::menu::unloadMenuBackground();
 			image::menu::unloadStatic2();

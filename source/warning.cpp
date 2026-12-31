@@ -6,11 +6,14 @@ namespace warning{
     bool deactivated = false;
 
 	const float TOTAL_FRAMES   = 240.0f;
-    const float FADE_DURATION  = 30.0f;
+    const float FADE_DURATION  = 60.0f;
+
+    static bool skipHeld = true;
 
     void reset(){
         countdown = 240;
         deactivated = false;
+        skipHeld = true;
     }
 
     namespace render{
@@ -36,7 +39,11 @@ namespace warning{
     }
 
     namespace next{
-        void initMenu(){
+        void initMenu(bool skipDown){
+            const bool skipPressed = skipDown && !skipHeld;
+            skipHeld = skipDown;
+            if (skipPressed && countdown > FADE_DURATION && countdown <= TOTAL_FRAMES - FADE_DURATION) countdown = FADE_DURATION;
+
             if (countdown <= 0 && deactivated == false){
                 deactivated = true;
                 state::isWarning = false;

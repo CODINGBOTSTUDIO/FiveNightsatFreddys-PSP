@@ -62,6 +62,8 @@ namespace timegame{
         }
 
         void initSixAm(){
+			sixam::start();
+
 			office::blackout::cancel();
 
 			ambience::office::unloadAmbience();
@@ -82,7 +84,6 @@ namespace timegame{
 			image::n_sixam::loadLayout();
 
             sfx::sixam::loadSixAm();
-            sfx::sixam::playSixAm();
 
             state::isSixAm = true;
         }
