@@ -643,11 +643,11 @@ namespace office{
 
 		const float HONK_ZONE_START = -21.0f;
 		const float HONK_ZONE_END   = -81.0f;
+		const float PERSPECTIVE_OFFSET = -10.0f;
 
 		void update(){
-			inHonkZone =
-				xPos[0] <= HONK_ZONE_START &&
-				xPos[0] >= HONK_ZONE_END;
+			const float x = xPos[0] + (perspective::enabled ? PERSPECTIVE_OFFSET : 0.0f);
+			inHonkZone = !rightEdge && x <= HONK_ZONE_START && x >= HONK_ZONE_END;
 		}
 
 		void reset(){
