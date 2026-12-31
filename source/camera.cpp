@@ -136,10 +136,7 @@ namespace camera{
         void renderCamera() {
 			if (!isUsing || closing) return;
 
-			if (interference::feedHidden()){
-				interference::renderFeed();
-				return;
-			}
+			if (interference::feedHidden()) return;
 
 			if (whichCamera == 3 && sprite::UI::office::foxyRunFrame >= 0){
 				const int f = sprite::UI::office::foxyRunFrame;
@@ -458,11 +455,6 @@ namespace camera{
 
 		bool feedHidden(){
 			return isUsing && !closing && timer > 0.0f;
-		}
-
-		void renderFeed(){
-			Image* f = image::global::n_static::staticFrames[n_static::whichFrameStatic];
-			if (f) drawSpriteAlpha(0, 0, 480, 272, f, 0, 0, 0);
 		}
 
 		static bool bonnieOnCamPos(int p){
