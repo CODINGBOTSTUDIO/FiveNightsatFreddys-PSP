@@ -74,6 +74,7 @@ Progress is stored in `saves/freddy.txt`, which records the current night, unloc
 [options]
 perspective=1
 audio=1
+console_controls=0
 ```
 
 Both files are first written to a temporary file and then renamed into place. If the main file is missing, the game tries to recover it from the temporary one. The parser skips unrecognized lines and limits loaded values to valid ranges, so the files are easy to inspect and straightforward to edit.
