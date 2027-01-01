@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://m.gjcdn.net/game-thumbnail/500/1125958-cywqz5r8-v4.webp" width="500">
+  <img src="./unused icon-ideas/banner.png" width="500">
 </p>
 
 # FiveNightsatFreddys-PSP
