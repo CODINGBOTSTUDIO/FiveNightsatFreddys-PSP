@@ -128,7 +128,7 @@ Each screen is represented by an explicit state in `state::Id`, with its own han
 | Resume / quit to menu (when paused) | Cross / Square |
 | Choose an animatronic (Custom Night) | L / R |
 | Change AI level (Custom Night) | D-Pad Left / Right |
-| Debug Mode | L + R |
+| Debug Mode | L + D-Pad UP |
 
 In the main menu, press Right to reach Unlocks, then Up for Options. Holding Triangle for 2 seconds resets your progress.
 
