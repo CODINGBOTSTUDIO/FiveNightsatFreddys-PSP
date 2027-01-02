@@ -5,6 +5,8 @@
 #include <map>
 
 extern "C" Image* loadPng5650Cam(const char* filename);
+extern "C" Image* loadPng5650Block(const char* filename);
+extern "C" Image* loadPngT8Block(const char* filename);
 
 #ifdef FNAF_DEBUG
     #define LOG(...) printf(__VA_ARGS__)
@@ -250,7 +252,7 @@ namespace image{
 				};
 				for (int i = 0; i < 8; i++) {
 					if (staticFrames[i]) continue;
-					staticFrames[i] = loadPngT8(staticPaths[i]);
+					staticFrames[i] = loadPngT8Block(staticPaths[i]);
 					if (!staticFrames[i]) {
 						LOG("WARNING: failed to load %s\n", staticPaths[i]);
 					}
@@ -282,7 +284,7 @@ namespace image{
 				};
 				for (int i = 0; i < 11; i++) {
 					if (static2Frames[i]) continue;
-					static2Frames[i] = loadPngT8(static2Paths[i]);
+					static2Frames[i] = loadPngT8Block(static2Paths[i]);
 					if (!static2Frames[i]) {
 						LOG("WARNING: failed to load %s\n", static2Paths[i]);
 					}
@@ -1450,7 +1452,7 @@ namespace sprite{
 				"romfs/gfx/jumpscare/freddy/10.png"
 			};
 			for (int i = 0; i < 11; i++) {
-				loadOnce(jumpscareAnim[i], loadPng5650, jumpscareAnimPaths[i]);
+				loadOnce(jumpscareAnim[i], loadPng5650Block, jumpscareAnimPaths[i]);
 			}
 
 			loaded = true;
@@ -1474,7 +1476,7 @@ namespace sprite{
 				"romfs/gfx/jumpscare/freddy2/13.png"
 			};
 			for (int i = 0; i < 14; i++) {
-				loadOnce(jumpscareAnim2[i], loadPng5650, jumpscareAnim2Paths[i]);
+				loadOnce(jumpscareAnim2[i], loadPng5650Block, jumpscareAnim2Paths[i]);
 			}
 
 			loaded = true;
@@ -1495,7 +1497,7 @@ namespace sprite{
 				"romfs/gfx/jumpscare/bonnie/10.png"
 			};
 			for (int i = 0; i < 11; i++) {
-				loadOnce(jumpscareAnim[i], loadPng5650, jumpscareAnimPaths[i]);
+				loadOnce(jumpscareAnim[i], loadPng5650Block, jumpscareAnimPaths[i]);
 			}
 
 			loaded = true;
@@ -1516,7 +1518,7 @@ namespace sprite{
 				"romfs/gfx/jumpscare/chica/10.png"
 			};
 			for (int i = 0; i < 11; i++) {
-				loadOnce(jumpscareAnim[i], loadPng5650, jumpscareAnimPaths[i]);
+				loadOnce(jumpscareAnim[i], loadPng5650Block, jumpscareAnimPaths[i]);
 			}
 
 			loaded = true;
@@ -1537,7 +1539,7 @@ namespace sprite{
 				"romfs/gfx/jumpscare/foxy/10.png"
 			};
 			for (int i = 0; i < 11; i++) {
-				loadOnce(jumpscareAnim[i], loadPng5650, jumpscareAnimPaths[i]);
+				loadOnce(jumpscareAnim[i], loadPng5650Block, jumpscareAnimPaths[i]);
 			}
 
 			loaded = true;
@@ -1552,8 +1554,17 @@ namespace sprite{
 			loaded = true;
 		}
 
-        void loadJumpscare(){
-			if (loaded) return;
+        static bool framesMissing(){
+			if (whichJumpscare == 6) return jumpscareAnim[0] == nullptr;
+			if (whichJumpscare == 5){
+				for (int i = 0; i < 14; i++) if (!jumpscareAnim2[i]) return true;
+				return false;
+			}
+			for (int i = 0; i < 11; i++) if (!jumpscareAnim[i]) return true;
+			return false;
+        }
+
+        static void loadFrames(){
             if (whichJumpscare == 1){
                 loadFreddy();
             }
@@ -1572,6 +1583,23 @@ namespace sprite{
 			else if (whichJumpscare == 6){
                 loadGoldenFreddy();
             }
+        }
+
+        void loadJumpscare(){
+			if (loaded) return;
+
+			const bool lowMem = mixerIsLowMem();
+			if (lowMem){
+				officeImage::unloadFanSprites();
+				image::global::n_static2::unloadStatic2();
+			}
+
+			loadFrames();
+
+			if (lowMem && framesMissing()){
+				image::global::n_static::unloadStatic();
+				loadFrames();
+			}
         }
         void unloadJumpscare(){
 			if (!loaded) return;

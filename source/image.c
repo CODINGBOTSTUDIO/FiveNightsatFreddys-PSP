@@ -97,6 +97,44 @@ static void*  g_pool[CAM_POOL];
 static size_t g_poolSize[CAM_POOL];
 static int    g_poolUsed[CAM_POOL];
 
+#define BLOCK_UNIT  139264
+#define BLOCK_COUNT 19
+
+static unsigned char* g_block = NULL;
+static unsigned char  g_blockUsed[BLOCK_COUNT];
+
+static void* blockTake(size_t bytes)
+{
+    const int need = (int)((bytes + BLOCK_UNIT - 1) / BLOCK_UNIT);
+    void* p = NULL;
+    int i, run = 0;
+    unsigned int intr = sceKernelCpuSuspendIntr();
+    for (i = 0; g_block && i < BLOCK_COUNT; i++) {
+        run = g_blockUsed[i] ? 0 : run + 1;
+        if (run == need) {
+            const int first = i - need + 1;
+            g_blockUsed[first] = (unsigned char)need;
+            for (i = first + 1; i < first + need; i++) g_blockUsed[i] = 0xff;
+            p = g_block + (size_t)first * BLOCK_UNIT;
+            break;
+        }
+    }
+    sceKernelCpuResumeIntr(intr);
+    return p;
+}
+
+static int blockGive(void* p)
+{
+    unsigned char* c = (unsigned char*)p;
+    if (!g_block || c < g_block || c >= g_block + (size_t)BLOCK_COUNT * BLOCK_UNIT) return 0;
+
+    const int first = (int)((c - g_block) / BLOCK_UNIT);
+    unsigned int intr = sceKernelCpuSuspendIntr();
+    memset(&g_blockUsed[first], 0, g_blockUsed[first]);
+    sceKernelCpuResumeIntr(intr);
+    return 1;
+}
+
 static void* poolTake(size_t bytes)
 {
     void* p = NULL;
@@ -114,6 +152,8 @@ static void* poolTake(size_t bytes)
 
 static int poolGive(void* p)
 {
+    if (blockGive(p)) return 1;
+
     int i, found = 0;
     unsigned int intr = sceKernelCpuSuspendIntr();
     for (i = 0; i < CAM_POOL; i++)
@@ -501,7 +541,9 @@ static Image *loadPngImpl(const char *filename, int format, int pooled)
     else
         bytes = align16Size((size_t)image->textureWidth * bufferHeight * bpp);
 
-    if (pooled)
+    if (pooled == 2)
+        out = (Color *)blockTake(bytes);
+    else if (pooled)
         out = (Color *)poolTake(bytes);
 
     if (!out && vramAllowed()) {
@@ -611,6 +653,16 @@ Image *loadPngFormat(const char *filename, int format)
     return loadPngLocked(filename, format, 0);
 }
 
+Image *loadPng5650Block(const char *filename)
+{
+    return loadPngLocked(filename, GU_PSM_5650, 2);
+}
+
+Image *loadPngT8Block(const char *filename)
+{
+    return loadPngLocked(filename, GU_PSM_T8, 2);
+}
+
 Image *loadPng5650Cam(const char *filename)
 {
     return loadPngLocked(filename, GU_PSM_5650, 1);
@@ -622,6 +674,10 @@ void imageInit(int useCamPool)
     g_loadLock = sceKernelCreateSema("png_lock", 0, 1, 1, NULL);
     spriteIndexInit();
     if (!useCamPool) return;
+
+    g_block = (unsigned char*)memalign(16, (size_t)BLOCK_COUNT * BLOCK_UNIT);
+    if (g_block) ramAllocAdd(BLOCK_COUNT * BLOCK_UNIT);
+
     for (i = 0; i < CAM_POOL; i++) {
         size_t bytes = (i < CAM_BIG_COUNT) ? CAM_BIG_BYTES : CAM_SMALL_BYTES;
         g_pool[i] = memalign(16, bytes);

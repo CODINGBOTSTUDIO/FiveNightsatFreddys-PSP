@@ -241,7 +241,7 @@ namespace animatronic{
         if (jumpscaring || office::blackout::active) return;
 
         unsigned int intr = sceKernelCpuSuspendIntr();
-        reloadPending++;
+        reloadPending = reloadPending + 1;
         reloaded = false;
         isMoving = true;
         sceKernelCpuResumeIntr(intr);

@@ -430,16 +430,16 @@ void handleMenuState(SceCtrlData ctrlData){
         static const int cheatX[3] = {50, 150, 238};
         static const int cheatW[3] = {201, 120, 102};
         static const int cheatH[3] = {70, 70, 72};
-        const float cheatScale = 0.3f;
+        const float cheatScale = 0.36f;
 
         for (int i = 0; i < 3; i++){
             drawSpriteAlphaScaled(0, 0, cheatW[i], cheatH[i], image::menu::selectionText2[i], cheatX[i], 136, 0, cheatScale);
 
             const int cx = cheatX[i] + (int)(cheatW[i] * cheatScale) / 2;
             if (menu::cheats::isOn(i)){
-                drawSpriteAlphaScaled(0, 0, 53, 34, image::menu::cheatOn,  cx - 13, 160, 0, 0.4f);
+                drawSpriteAlphaScaled(0, 0, 53, 34, image::menu::cheatOn,  cx - 13, 165, 0, 0.4f);
             } else {
-                drawSpriteAlphaScaled(0, 0, 79, 34, image::menu::cheatOff, cx - 16, 160, 0, 0.4f);
+                drawSpriteAlphaScaled(0, 0, 79, 34, image::menu::cheatOff, cx - 16, 165, 0, 0.4f);
             }
         }
 
@@ -724,8 +724,8 @@ static void renderPauseMenu(SceCtrlData ctrlData){
 	Image *pm = sprite::UI::office::pauseMenu;
 
 	if (pz) drawSpriteAlpha(0, 0, 128, 34, pz, (480 - 128) / 2, 90, 0);
-	if (pc) drawSpriteAlphaScaled(0, 0, 253, 34, pc, 190, 140, 0, 0.4f);
-	if (pm) drawSpriteAlphaScaled(0, 0, 147, 34, pm, 210, 165, 0, 0.4f);
+	if (pc) drawSpriteAlphaScaled(0, 0, 253, 34, pc, 190, 140, 0, 0.45f);
+	if (pm) drawSpriteAlphaScaled(0, 0, 147, 34, pm, 210, 170, 0, 0.45f);
 
 	if (pauseDebounce == 0){
 		if (ctrlData.Buttons & PSP_CTRL_CROSS){
@@ -1264,12 +1264,13 @@ auto main() -> int {
         handleState(ctrlData);
         transition::render();
 
-        int sel = ((ctrlData.Buttons & PSP_CTRL_LTRIGGER) && (ctrlData.Buttons & PSP_CTRL_RTRIGGER)) ? 1 : 0;
+        int sel = ((ctrlData.Buttons & PSP_CTRL_LTRIGGER) && (ctrlData.Buttons & PSP_CTRL_UP)) ? 1 : 0;
         if (sel && !dbgSelectPrev) guDebugOn = !guDebugOn;
         dbgSelectPrev = sel;
 
         if (guDebugOn){
             initDebugFont();
+			drawRect(2, 2, 72, 66, 0xC0000000);
             int listBytes = sceGuCheckList();
             char buf[32];
             snprintf(buf, sizeof(buf), "%d%% %dK", listBytes * 100 / 65536, listBytes / 1024);

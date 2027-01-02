@@ -86,6 +86,7 @@ namespace jumpscare{
             reset();
             sprite::n_jumpscare::unloadJumpscare();
             office::unloadOfficeResources();
+            image::global::n_static::loadStatic();
             sfx::jumpscare::unloadJumpscareSound();
             sfx::jumpscare::loadDeadSound();
             sfx::jumpscare::playDeadSound();

@@ -18,3 +18,5 @@ void drawSpriteFade(int sx, int sy, int width, int height, Image* source, int dx
 
 void drawSpriteAlphaScaled(int sx, int sy, int width, int height, Image* source, int dx, int dy, int alpha, float scale);
 void drawSpriteFadeScaled(int sx, int sy, int width, int height, Image* source, int dx, int dy, int alpha, float scale);
+
+void drawRect(int x, int y, int width, int height, unsigned int color);

@@ -129,6 +129,8 @@ namespace dead{
 			image::n_ending::unloadGoldenFreddy();
 
 
+            image::global::n_static2::loadStatic2();
+
             save::readData();
 
             menu::rare::toMenu(false);

@@ -74,6 +74,8 @@ namespace timegame{
             if (state::isJumpscare){
                 sprite::n_jumpscare::unloadJumpscare();
                 sfx::jumpscare::unloadJumpscareSound();
+                image::global::n_static::loadStatic();
+                image::global::n_static2::loadStatic2();
             }
 
             state::isOffice = false;

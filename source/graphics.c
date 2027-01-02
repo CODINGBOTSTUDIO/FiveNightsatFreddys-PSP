@@ -85,3 +85,24 @@ void drawSpriteFadeScaled(int sx, int sy, int width, int height, Image* source, 
 {
     drawSpriteCore(sx, sy, width, height, source, dx, dy, alpha, scale, GU_TFX_MODULATE);
 }
+
+void drawRect(int x, int y, int width, int height, unsigned int color)
+{
+    struct RectVertex {
+        u32 color;
+        short x, y, z;
+    } *vertices = (struct RectVertex*)guGetMemoryChecked(2 * sizeof(struct RectVertex));
+
+    if (!vertices) return;
+
+    vertices[0].color = vertices[1].color = color;
+    vertices[0].x = x;
+    vertices[0].y = y;
+    vertices[1].x = x + width;
+    vertices[1].y = y + height;
+    vertices[0].z = vertices[1].z = 1;
+
+    sceGuDisable(GU_TEXTURE_2D);
+    sceGuDrawArray(GU_SPRITES, GU_COLOR_8888 | GU_VERTEX_16BIT | GU_TRANSFORM_2D, 2, 0, vertices);
+    sceGuEnable(GU_TEXTURE_2D);
+}

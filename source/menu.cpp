@@ -107,12 +107,12 @@ namespace menu{
         }
 
         void renderCopyright() {
-            drawSpriteAlphaScaled(0, 0, 226, 14, image::menu::copyright, 360, 255, 0, 0.51f);
+            drawSpriteAlphaScaled(0, 0, 226, 14, image::menu::copyright, 358, 258, 0, 0.52f);
         }
 
         void renderTip() {
             if (!image::menu::tip) return;
-            drawSpriteAlphaScaled(0, 0, 336, 21, image::menu::tip, 180, 255, 0, 0.45f);
+            drawSpriteAlphaScaled(0, 0, 336, 21, image::menu::tip, 175, 255, 0, 0.52f);
         }
 
         void renderStars() {
